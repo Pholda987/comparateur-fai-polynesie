@@ -1,14 +1,8 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { operators } from './data';
-
-// Vue caméra chargée seulement à son ouverture
-const VueAR = lazy(() => import('./VueAR'));
-
-// Téléphones et tablettes : la vue caméra a besoin d'un appareil mobile avec capteur d'orientation
-const AR_CAPABLE =
-  typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches;
+import { bearing, compassName, arcPoints, covers, sectorArcs, siteAzimuths } from './geo';
 
 const TAHITI = [-17.65, -149.45];
 const NEARBY = 5; // nombre d'antennes listées autour du visiteur
@@ -21,15 +15,28 @@ const GEO_ERRORS = {
 };
 
 const fmtKm = (m) =>
-  m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`;
+  m < 995 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`;
 
 const techs = (supports) => [...new Set(supports.flatMap((s) => s.systemes.map((x) => x.gen)))].sort().join(', ');
 
 const fmtRanges = (ranges) =>
   ranges.map((r) => r.map((v) => v.toLocaleString('fr-FR', { useGrouping: false })).join(' à ')).join(' et ');
 
-const COMPASS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
-const fmtAzimuth = (a) => `${a}° (${COMPASS[Math.round(a / 45) % 8]})`;
+const fmtAzimuth = (a) => `${a}° (${compassName(a)})`;
+
+const toward = (deg) => {
+  const name = compassName(deg);
+  return /^[eo]/.test(name) ? `à l'${name}` : `au ${name}`;
+};
+
+const shownOps = (site, operator) => Object.entries(site.ops).filter(([id]) => !operator || id === operator);
+
+// L'antenne émet-elle vers le visiteur ? null si aucune orientation n'est publiée
+const facing = (site, operator, here) => {
+  const azimuths = shownOps(site, operator).flatMap(([, supports]) => siteAzimuths(supports));
+  return azimuths.length ? covers(azimuths, bearing(site, here)) : null;
+};
+const FACING = { true: 'Émet vers vous', false: 'Émet surtout dans d\'autres directions', null: 'Orientation non publiée' };
 
 const fmtDate = (iso) => iso.split('-').reverse().join('/');
 
@@ -96,16 +103,12 @@ const Antennes = ({ operator }) => {
   const [geoError, setGeoError] = useState(null);
   const [selected, setSelected] = useState(null);
 
-  const [ar, setAr] = useState(false);
-  const [arError, setArError] = useState(null);
-
   const mapEl = useRef(null);
   const map = useRef(null);
   const sitesLayer = useRef(null);
   const userLayer = useRef(null);
+  const sectorLayer = useRef(null);
   const markers = useRef({});
-  const ficheEl = useRef(null);
-  const wanted = useRef(null); // antenne choisie dans la vue caméra
 
   useEffect(() => {
     let alive = true;
@@ -122,6 +125,7 @@ const Antennes = ({ operator }) => {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
+    sectorLayer.current = L.layerGroup().addTo(m);
     sitesLayer.current = L.layerGroup().addTo(m);
     userLayer.current = L.layerGroup().addTo(m);
     m.on('click', (e) => {
@@ -138,16 +142,15 @@ const Antennes = ({ operator }) => {
     [data, operator]
   );
 
-  const nearest = useCallback((from, count) => {
-    const here = L.latLng(from.lat, from.lon);
+  const nearby = useMemo(() => {
+    if (!position) return [];
+    const here = L.latLng(position.lat, position.lon);
     return sites
       .map((site) => ({ site, distance: here.distanceTo([site.lat, site.lon]) }))
       .filter((n) => n.distance <= MAX_KM * 1000)
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, count);
-  }, [sites]);
-
-  const nearby = useMemo(() => (position ? nearest(position, NEARBY) : []), [nearest, position]);
+      .slice(0, NEARBY);
+  }, [sites, position]);
 
   const selectedSite = sites.find((s) => s.id === selected);
 
@@ -169,14 +172,12 @@ const Antennes = ({ operator }) => {
 
   // Nouvelle position ou nouvel opérateur : l'antenne la plus proche est mise en avant
   useEffect(() => {
-    const fromAr = wanted.current;
-    wanted.current = null;
-    setSelected(fromAr || (nearby.length ? nearby[0].site.id : null));
+    setSelected(nearby.length ? nearby[0].site.id : null);
     if (!position) return;
     const here = [position.lat, position.lon];
     if (nearby.length) {
       map.current.fitBounds(
-        L.latLngBounds([here, ...nearby.slice(0, 3).map((n) => [n.site.lat, n.site.lon])]),
+        L.latLngBounds([here, ...nearby.map((n) => [n.site.lat, n.site.lon])]),
         { padding: [40, 40], maxZoom: 16 }
       );
     } else {
@@ -184,15 +185,20 @@ const Antennes = ({ operator }) => {
     }
   }, [nearby, position]);
 
-  // Position du visiteur et trait vers l'antenne sélectionnée
+  // Position du visiteur, reliée à chaque antenne proche et à l'antenne sélectionnée
   useEffect(() => {
     userLayer.current.clearLayers();
     if (!position) return;
-    const here = [position.lat, position.lon];
-    const target = nearby.find((n) => n.site.id === selected);
-    if (target) {
-      L.polyline([here, [target.site.lat, target.site.lon]], { color: '#1d3fae', weight: 3, dashArray: '6 8', interactive: false }).addTo(userLayer.current);
-    }
+    const here = L.latLng(position.lat, position.lon);
+    const linked = nearby.map((n) => n.site);
+    if (selectedSite && !linked.includes(selectedSite)) linked.push(selectedSite);
+    linked.forEach((site) => {
+      const active = site.id === selected;
+      const there = [site.lat, site.lon];
+      L.polyline([here, there], {
+        color: '#0e2c86', weight: active ? 4 : 2, opacity: active ? 1 : 0.55, dashArray: active ? null : '5 7', interactive: false,
+      }).addTo(userLayer.current);
+    });
     if (position.accuracy) {
       L.circle(here, { radius: position.accuracy, color: '#3a6be0', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(userLayer.current);
     }
@@ -200,7 +206,49 @@ const Antennes = ({ operator }) => {
       icon: L.divIcon({ className: 'me-pin', iconSize: [20, 20] }),
       interactive: false, keyboard: false,
     }).addTo(userLayer.current);
-  }, [position, nearby, selected]);
+  }, [position, nearby, selected, selectedSite]);
+
+  // Zones d'émission : taille fixe à l'écran, pour ne pas laisser croire à une portée.
+  // Les distances qui se recouvriraient sont omises : elles restent dans la liste.
+  useEffect(() => {
+    const m = map.current;
+    const draw = () => {
+      sectorLayer.current.clearLayers();
+      const list = nearby.map((n) => n.site).filter((s) => s.id !== selected);
+      if (selectedSite) list.push(selectedSite);
+      list.forEach((site) => {
+        const active = site.id === selected;
+        const center = m.latLngToLayerPoint([site.lat, site.lon]);
+        shownOps(site, operator).forEach(([id, supports]) =>
+          sectorArcs(siteAzimuths(supports)).forEach((arc) => {
+            L.polygon(arcPoints(center, arc, active ? 78 : 40).map((p) => m.layerPointToLatLng(p)), {
+              color: operators[id].color, weight: active ? 1.5 : 0.5, fillColor: operators[id].color,
+              fillOpacity: active ? 0.28 : 0.14, interactive: false,
+            }).addTo(sectorLayer.current).bringToBack();
+          })
+        );
+      });
+      if (!position) return;
+      const placed = [];
+      [selectedSite, ...list].filter((site, i) => site && (i === 0 || site !== selectedSite)).forEach((site) => {
+        const right = site.lon >= position.lon;
+        const { x, y } = m.latLngToLayerPoint([site.lat, site.lon]);
+        const left = right ? x + 9 : x - 73;
+        if (placed.some((p) => Math.abs(p.y - y) < 26 && Math.abs(p.left - left) < 66)) return;
+        placed.push({ left, y });
+        L.tooltip({
+          permanent: true, direction: right ? 'right' : 'left', offset: [right ? 9 : -9, 0],
+          className: site.id === selected ? 'km-tag active' : 'km-tag',
+        })
+          .setLatLng([site.lat, site.lon])
+          .setContent(fmtKm(m.distance([position.lat, position.lon], [site.lat, site.lon])))
+          .addTo(sectorLayer.current);
+      });
+    };
+    draw();
+    m.on('zoomend', draw);
+    return () => { m.off('zoomend', draw); };
+  }, [nearby, selected, selectedSite, operator, position]);
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
@@ -222,37 +270,6 @@ const Antennes = ({ operator }) => {
     );
   }, []);
 
-  // L'accès à la boussole doit être demandé pendant l'appui sur le bouton (iPhone, Chrome récent).
-  // « true » demande l'orientation par rapport au nord ; Safari ignore ce paramètre.
-  const openAr = async () => {
-    setArError(null);
-    const { requestPermission } = window.DeviceOrientationEvent;
-    if (typeof requestPermission === 'function') {
-      const answer = await window.DeviceOrientationEvent.requestPermission(true).catch(() => 'denied');
-      // Hors iPhone, on ouvre quand même : la vue prévient d'elle-même si la boussole reste muette
-      if (answer !== 'granted' && 'webkitCompassHeading' in window.DeviceOrientationEvent.prototype) {
-        setArError("L'accès à l'orientation du téléphone est refusé : la réalité augmentée en a besoin. Rechargez la page, puis autorisez-le.");
-        return;
-      }
-    }
-    arPosition.current = null;
-    setAr(true);
-  };
-  // La carte n'est recentrée qu'à la fermeture, sur la dernière position mesurée
-  const arPosition = useRef(null);
-  const keepArPosition = useCallback((p) => { arPosition.current = p; }, []);
-  const closeAr = useCallback(() => {
-    setAr(false);
-    if (arPosition.current) setPosition(arPosition.current);
-  }, []);
-  const openFromAr = (site) => {
-    // Une nouvelle position resélectionne l'antenne la plus proche : on retient le choix fait dans la vue
-    if (arPosition.current && arPosition.current !== position) wanted.current = site.id;
-    closeAr();
-    setSelected(site.id);
-    setTimeout(() => { if (ficheEl.current) ficheEl.current.scrollIntoView({ behavior: 'smooth' }); }, 150);
-  };
-
   const show = (site) => {
     setSelected(site.id);
     map.current.panTo([site.lat, site.lon]);
@@ -270,37 +287,18 @@ const Antennes = ({ operator }) => {
             fréquence peuvent vous connecter à une autre.
           </p>
         </div>
-        <div className="antennes-actions">
-          <button className="locate" onClick={locate} disabled={locating || !data}>
-            {locating ? 'Localisation…' : 'Me localiser'}
-          </button>
-          {AR_CAPABLE && (
-            <button className="locate locate-ar" onClick={openAr} disabled={!data}>Voir en réalité augmentée</button>
-          )}
-        </div>
+        <button className="locate" onClick={locate} disabled={locating || !data}>
+          {locating ? 'Localisation…' : 'Me localiser'}
+        </button>
       </div>
 
-      {ar && (
-        <Suspense fallback={null}>
-          <VueAR
-            nearest={nearest}
-            techs={techs}
-            fmtKm={fmtKm}
-            start={position && position.accuracy ? position : null}
-            onPosition={keepArPosition}
-            onOpen={openFromAr}
-            onClose={closeAr}
-          />
-        </Suspense>
-      )}
-      {arError && <p className="antennes-alert" role="alert">{arError}</p>}
       {geoError && <p className="antennes-alert" role="alert">{geoError}</p>}
       {loadError && <p className="antennes-alert" role="alert">La liste des antennes n&apos;a pas pu être chargée. Rechargez la page.</p>}
 
       <div className="antennes-body">
         <div ref={mapEl} className="antennes-map" role="region" aria-label="Carte des antennes mobiles" />
 
-        {selectedSite && <div ref={ficheEl} className="fiche-slot"><Fiche site={selectedSite} operator={operator} /></div>}
+        {selectedSite && <Fiche site={selectedSite} operator={operator} />}
 
         <div className="antennes-side" aria-live="polite">
           {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches. Touchez une antenne pour ouvrir sa fiche détaillée.</p>}
@@ -317,7 +315,9 @@ const Antennes = ({ operator }) => {
                       <strong>{site.lieu || site.commune}</strong>
                       <span className="antenne-km">{fmtKm(distance)}</span>
                     </span>
-                    {site.lieu && site.commune && <span className="antenne-commune">{site.commune}</span>}
+                    <span className="antenne-commune">
+                      {site.lieu && site.commune ? `${site.commune}, ${toward(bearing(position, site))}` : `Direction : ${compassName(bearing(position, site))}`}
+                    </span>
                     {Object.entries(site.ops)
                       .filter(([id]) => !operator || id === operator)
                       .map(([id, supports]) => (
@@ -325,6 +325,7 @@ const Antennes = ({ operator }) => {
                           <span className="dot" />{operators[id].name} : {techs(supports)}
                         </span>
                       ))}
+                    <span className="antenne-commune">{FACING[facing(site, operator, position)]}</span>
                   </button>
                 </li>
               ))}
@@ -332,6 +333,13 @@ const Antennes = ({ operator }) => {
           )}
         </div>
       </div>
+
+      {(nearby.length > 0 || selectedSite) && (
+        <p className="antennes-source">
+          Sur la carte, les traits relient votre position aux antennes proches et les éventails montrent les directions
+          d&apos;émission déclarées à l&apos;ANFR. Leur ouverture (65°) est une valeur courante et leur taille n&apos;indique pas la portée.
+        </p>
+      )}
 
       <p className="antennes-source">
         {data && `${sites.length} emplacements déclarés en service ou techniquement opérationnels. `}

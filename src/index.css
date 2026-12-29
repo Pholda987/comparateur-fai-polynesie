@@ -284,8 +284,7 @@ button, select, input { font: inherit; color: inherit; }
 .antennes-map { height: 520px; border-radius: 16px; border: 1px solid var(--trait); z-index: 0; font-family: var(--font); }
 .antennes-map { grid-column: 1; }
 .antennes-side { grid-column: 2; grid-row: 1 / span 2; }
-.fiche-slot { grid-column: 1; min-width: 0; scroll-margin-top: 16px; }
-.fiche { border: 1px solid var(--trait); border-radius: 16px; background: var(--panneau); padding: 20px; display: grid; gap: 18px; font-size: 0.88rem; }
+.fiche { grid-column: 1; border: 1px solid var(--trait); border-radius: 16px; background: var(--panneau); padding: 20px; display: grid; gap: 18px; font-size: 0.88rem; }
 .fiche h4 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .fiche header p, .fiche dt { color: var(--texte-3); }
 .fiche dt { font-size: 0.78rem; }
@@ -325,35 +324,6 @@ button, select, input { font: inherit; color: inherit; }
   .antennes-side { grid-column: 1; grid-row: auto; }
   .fiche { padding: 16px; }
 }
-
-/* Antennes en réalité augmentée */
-.antennes-actions { flex: none; display: grid; gap: 10px; }
-.locate-ar { background: transparent; color: var(--blanc); border-color: var(--trait-fort); }
-.ar { position: fixed; inset: 0; z-index: 2000; background: #000; overflow: hidden; color: var(--blanc); touch-action: none; }
-.ar-video, .ar-drag { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ar-video { object-fit: cover; }
-.ar-label {
-  position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; cursor: pointer;
-  display: grid; gap: 1px; width: max-content; max-width: 170px; text-align: left; font-size: 0.8rem; line-height: 1.3;
-  background: rgba(2, 3, 26, .82); border: 1px solid var(--trait-fort); border-radius: 12px; padding: 7px 11px;
-}
-.ar-label.active { border-color: var(--blanc); background: var(--bleu); }
-.ar-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.ar-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ar .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--op); box-shadow: 0 0 0 1.5px rgba(255,255,255,.8); }
-.ar-close {
-  position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; cursor: pointer; font-weight: 700;
-  background: var(--blanc); color: var(--nuit); border: 0; border-radius: 999px; padding: 11px 20px;
-}
-.ar-message {
-  position: absolute; left: 20px; right: 20px; top: 38%; text-align: center;
-  background: rgba(2, 3, 26, .88); border: 1px solid var(--trait-fort); border-radius: 14px; padding: 16px;
-}
-.ar-bottom {
-  position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 10px; pointer-events: none;
-  padding: 24px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(2, 3, 26, .9) 40%);
-}
-.ar-guide { text-align: center; font-weight: 600; min-height: 1.5em; }
-.ar-card { pointer-events: auto; display: grid; gap: 3px; font-size: 0.9rem; background: rgba(2, 3, 26, .92); border: 1px solid var(--trait-fort); border-radius: 14px; padding: 14px; }
-.ar-card .locate { margin-top: 8px; }
-.ar-note { font-size: 0.76rem; color: var(--texte-2); }
+.leaflet-tooltip.km-tag { font-family: var(--font); font-weight: 700; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 0; background: rgba(255,255,255,.92); color: var(--nuit); white-space: nowrap; }
+.leaflet-tooltip.km-tag::before { display: none; }
+.leaflet-tooltip.km-tag.active { background: var(--bleu-profond); color: var(--blanc); z-index: 1; }

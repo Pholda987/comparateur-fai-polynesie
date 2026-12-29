@@ -100,6 +100,8 @@ const Antennes = ({ operator }) => {
   const [loadError, setLoadError] = useState(false);
   const [position, setPosition] = useState(null); // { lat, lon, accuracy }
   const [locating, setLocating] = useState(false);
+  const [tracking, setTracking] = useState(false); // position suivie en direct
+  const [following, setFollowing] = useState(true); // la carte accompagne le point
   const [geoError, setGeoError] = useState(null);
   const [selected, setSelected] = useState(null);
 
@@ -109,6 +111,9 @@ const Antennes = ({ operator }) => {
   const userLayer = useRef(null);
   const sectorLayer = useRef(null);
   const markers = useRef({});
+  const watch = useRef(null);
+  const pinned = useRef(null); // antenne choisie par le visiteur, gardée pendant le déplacement
+  const refit = useRef(true); // recadrer la carte au prochain changement
 
   useEffect(() => {
     let alive = true;
@@ -128,7 +133,11 @@ const Antennes = ({ operator }) => {
     sectorLayer.current = L.layerGroup().addTo(m);
     sitesLayer.current = L.layerGroup().addTo(m);
     userLayer.current = L.layerGroup().addTo(m);
+    m.on('dragstart', () => setFollowing(false));
     m.on('click', (e) => {
+      if (watch.current !== null) return; // suivi en cours : un appui sur la carte ne déplace pas le point
+      pinned.current = null;
+      refit.current = true;
       const p = e.latlng.wrap();
       setGeoError(null);
       setPosition({ lat: p.lat, lon: p.lng, accuracy: null });
@@ -165,16 +174,25 @@ const Antennes = ({ operator }) => {
         radius: 7, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false,
       })
         .bindPopup(popupContent(site))
-        .on('click', () => setSelected(site.id))
+        .on('click', () => { pinned.current = site.id; setSelected(site.id); })
         .addTo(sitesLayer.current);
     });
   }, [sites, operator]);
 
-  // Nouvelle position ou nouvel opérateur : l'antenne la plus proche est mise en avant
+  // Un changement d'opérateur recadre la carte sur ses antennes
+  useEffect(() => { refit.current = true; }, [operator]);
+
+  // Nouvelle position ou nouvel opérateur : l'antenne la plus proche est mise en avant, sauf choix du visiteur
   useEffect(() => {
-    setSelected(nearby.length ? nearby[0].site.id : null);
+    if (pinned.current && !sites.some((s) => s.id === pinned.current)) pinned.current = null;
+    setSelected(pinned.current || (nearby.length ? nearby[0].site.id : null));
     if (!position) return;
     const here = [position.lat, position.lon];
+    if (!refit.current) {
+      if (following) map.current.panInside(here, { padding: [70, 70] });
+      return;
+    }
+    refit.current = false;
     if (nearby.length) {
       map.current.fitBounds(
         L.latLngBounds([here, ...nearby.map((n) => [n.site.lat, n.site.lon])]),
@@ -183,7 +201,7 @@ const Antennes = ({ operator }) => {
     } else {
       map.current.setView(here, 9);
     }
-  }, [nearby, position]);
+  }, [nearby, position, sites, following]);
 
   // Position du visiteur, reliée à chaque antenne proche et à l'antenne sélectionnée
   useEffect(() => {
@@ -250,6 +268,14 @@ const Antennes = ({ operator }) => {
     return () => { m.off('zoomend', draw); };
   }, [nearby, selected, selectedSite, operator, position]);
 
+  const stop = useCallback(() => {
+    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
+    watch.current = null;
+    setTracking(false);
+    setLocating(false);
+  }, []);
+  useEffect(() => stop, [stop]);
+
   const locate = useCallback(() => {
     if (!navigator.geolocation) {
       setGeoError(GEO_ERRORS[2]);
@@ -257,21 +283,39 @@ const Antennes = ({ operator }) => {
     }
     setLocating(true);
     setGeoError(null);
-    navigator.geolocation.getCurrentPosition(
+    setFollowing(true);
+    pinned.current = null;
+    refit.current = true;
+    let last = null;
+    watch.current = navigator.geolocation.watchPosition(
       ({ coords }) => {
+        const next = { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy };
         setLocating(false);
-        setPosition({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy });
+        setTracking(true);
+        // Les petits sauts du GPS à l'arrêt sont ignorés
+        const moved = last ? L.latLng(last.lat, last.lon).distanceTo([next.lat, next.lon]) : Infinity;
+        if (moved < Math.max(5, Math.min(next.accuracy / 4, 25)) && next.accuracy > last.accuracy * 0.7) return;
+        last = next;
+        setPosition(next);
       },
       (err) => {
-        setLocating(false);
+        if (last && err.code !== 1) return; // signal perdu un instant : on garde la dernière position
+        stop();
         setGeoError(GEO_ERRORS[err.code] || GEO_ERRORS[2]);
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 }
     );
-  }, []);
+  }, [stop]);
+
+  const recenter = () => {
+    refit.current = true;
+    setFollowing(true);
+  };
 
   const show = (site) => {
+    pinned.current = site.id;
     setSelected(site.id);
+    setFollowing(false);
     map.current.panTo([site.lat, site.lon]);
     markers.current[site.id].openPopup();
   };
@@ -287,11 +331,15 @@ const Antennes = ({ operator }) => {
             fréquence peuvent vous connecter à une autre.
           </p>
         </div>
-        <button className="locate" onClick={locate} disabled={locating || !data}>
-          {locating ? 'Localisation…' : 'Me localiser'}
-        </button>
+        <div className="antennes-actions">
+          <button className="locate" onClick={tracking ? stop : locate} disabled={locating || !data}>
+            {locating ? 'Localisation…' : tracking ? 'Arrêter le suivi' : 'Me localiser'}
+          </button>
+          {tracking && !following && <button className="locate locate-second" onClick={recenter}>Recentrer la carte</button>}
+        </div>
       </div>
 
+      {tracking && <p className="antennes-live"><span className="live-dot" />Suivi en direct : le point et les distances se mettent à jour quand vous bougez.</p>}
       {geoError && <p className="antennes-alert" role="alert">{geoError}</p>}
       {loadError && <p className="antennes-alert" role="alert">La liste des antennes n&apos;a pas pu être chargée. Rechargez la page.</p>}
 
@@ -300,7 +348,7 @@ const Antennes = ({ operator }) => {
 
         {selectedSite && <Fiche site={selectedSite} operator={operator} />}
 
-        <div className="antennes-side" aria-live="polite">
+        <div className="antennes-side" aria-live={tracking ? 'off' : 'polite'}>
           {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches. Touchez une antenne pour ouvrir sa fiche détaillée.</p>}
           {position && data && nearby.length === 0 && (
             <p className="antennes-hint">Aucune antenne répertoriée à moins de {MAX_KM} km de cette position.</p>

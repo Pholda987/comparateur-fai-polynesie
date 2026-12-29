@@ -327,3 +327,7 @@ button, select, input { font: inherit; color: inherit; }
 .leaflet-tooltip.km-tag { font-family: var(--font); font-weight: 700; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 0; background: rgba(255,255,255,.92); color: var(--nuit); white-space: nowrap; }
 .leaflet-tooltip.km-tag::before { display: none; }
 .leaflet-tooltip.km-tag.active { background: var(--bleu-profond); color: var(--blanc); z-index: 1; }
+.antennes-actions { flex: none; display: grid; gap: 10px; }
+.locate-second { background: transparent; color: var(--blanc); border-color: var(--trait-fort); }
+.antennes-live { display: flex; align-items: center; gap: 10px; color: var(--texte-2); font-size: 0.9rem; }
+.live-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--bleu-vif); box-shadow: 0 0 0 3px rgba(58, 107, 224, .3); }

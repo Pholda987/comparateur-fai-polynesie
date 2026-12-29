@@ -60,8 +60,10 @@ const Fiche = ({ site, operator }) => (
           </dl>
           <ul className="fiche-systemes">
             {s.systemes.map((x) => (
-              <li key={x.systeme}>
-                <p className="fiche-band"><strong>{x.gen}</strong> {x.systeme.split(' ').pop()} MHz</p>
+              <li key={`${site.id}-${x.systeme}`}>
+                {/* Replié sur téléphone, pour garder la liste des antennes proches à portée */}
+                <details open={window.innerWidth > 760}>
+                <summary><strong>{x.gen}</strong> {x.systeme.split(' ').pop()} MHz</summary>
                 <dl>
                   {x.emission.length === 0 && x.reception.length === 0 && <div><dt>Fréquences exactes</dt><dd>Non publiées</dd></div>}
                   {x.emission.length > 0 && <div><dt>{x.gen === '5G' ? 'Émission et réception' : 'Émission'}</dt><dd>{fmtRanges(x.emission)} MHz</dd></div>}
@@ -70,6 +72,7 @@ const Fiche = ({ site, operator }) => (
                   <div><dt>Mise en service</dt><dd>{x.date ? fmtDate(x.date) : 'Non renseignée'}</dd></div>
                   <div><dt>Statut</dt><dd>{x.statut}</dd></div>
                 </dl>
+                </details>
               </li>
             ))}
           </ul>

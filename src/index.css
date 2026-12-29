@@ -297,7 +297,8 @@ button, select, input { font: inherit; color: inherit; }
 .fiche-systemes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .fiche-systemes li { border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; }
 .fiche-systemes dl { display: grid; gap: 6px; }
-.fiche-band { font-size: 1rem; margin-bottom: 8px; }
+.fiche-systemes summary { font-size: 1rem; cursor: pointer; }
+.fiche-systemes details[open] summary { margin-bottom: 8px; }
 .antennes-hint { border: 1px dashed var(--trait-fort); border-radius: 14px; padding: 18px; color: var(--texte-2); font-size: 0.92rem; }
 .antennes-list { list-style: none; display: grid; gap: 8px; }
 .antenne {

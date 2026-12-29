@@ -5,6 +5,7 @@
 // Usage : node scripts/antennes.mjs chemin/vers/observatoire.csv dossier/etalab
 import { createReadStream, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { corriger } from './noms.mjs';
 
 const OPERATORS = { ONATI: 'vini', 'PMT-VODAFONE': 'vodafone', 'VITI SAS': 'ora' };
 const ORDER = ['vini', 'ora', 'vodafone'];
@@ -89,9 +90,9 @@ const frequencies = (station, systeme, op) => {
 };
 
 // Les mentions de propriétaires particuliers (« propriété de M. … ») ne sont pas republiées
-const PRIVATE = /(^|\s)(m\.|(mr|mme|mlle|monsieur|madame|prop)(?=[\s.]))|propri[eé]t[eé](?!.*\bopt\b)/i;
+const PRIVATE = /(^|\s)(m\.|(mr|mme|mlle|monsieur|madame|prop)(?=[\s.]))|propri[eé]t[eé](?!.*\bopt\b)|^pothier /i;
 const address = (row) =>
-  [row.adr_lb_lieu, row.adr_lb_add1, row.adr_lb_add2, row.adr_lb_add3].map((v) => v.trim()).filter((v) => v && !PRIVATE.test(v));
+  [...new Set([row.adr_lb_lieu, row.adr_lb_add1, row.adr_lb_add2, row.adr_lb_add3].map(corriger))].filter((v) => v && !PRIVATE.test(v));
 
 let header;
 let date = '';

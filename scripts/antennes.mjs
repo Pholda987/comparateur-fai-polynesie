@@ -3,6 +3,7 @@
 // Les fréquences exactes viennent du jeu « installations radioélectriques de plus de 5 watts » (data.gouv.fr) :
 // décompresser « export-etalab-data.zip » et « export-etalab-ref.zip » dans un même dossier.
 // Usage : node scripts/antennes.mjs chemin/vers/observatoire.csv dossier/etalab
+// Relancer ensuite « node scripts/altitudes.mjs » : la réalité augmentée a besoin des altitudes.
 import { createReadStream, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { corriger } from './noms.mjs';

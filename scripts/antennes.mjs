@@ -1,6 +1,8 @@
 // Régénère public/antennes.json à partir de l'export CSV de l'Observatoire ANFR.
 // Accepte l'export complet (virgules) ou une sélection Polynésie (points-virgules), à télécharger sur https://data.anfr.fr
-// Usage : node scripts/antennes.mjs chemin/vers/observatoireod.csv
+// Les fréquences exactes viennent du jeu « installations radioélectriques de plus de 5 watts » (data.gouv.fr) :
+// décompresser « export-etalab-data.zip » et « export-etalab-ref.zip » dans un même dossier.
+// Usage : node scripts/antennes.mjs chemin/vers/observatoire.csv dossier/etalab
 import { createReadStream, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
@@ -22,13 +24,79 @@ let sep = ',';
 const parse = (line) =>
   [...line.matchAll(FIELDS[sep])].map((m) => (m[1] ?? m[2] ?? '').replace(/""/g, '"'));
 
-const file = process.argv[2];
-if (!file) throw new Error('Indiquez le chemin du CSV ANFR');
+const [, , file, etalab] = process.argv;
+if (!file || !etalab) throw new Error('Indiquez le CSV ANFR et le dossier des tables etalab');
+
+const lines = (path) => createInterface({ input: createReadStream(path, 'utf8'), crlfDelay: Infinity });
+// Lit une table etalab, en ne gardant que les lignes utiles
+async function* table(name, keep = () => true) {
+  let head;
+  for await (const line of lines(`${etalab}/${name}.txt`)) {
+    const cols = line.split(';');
+    if (!head) head = cols;
+    else if (keep(line)) yield Object.fromEntries(head.map((h, i) => [h, cols[i]]));
+  }
+}
+const labels = async (name, id, label) => {
+  const out = {};
+  for await (const row of table(name)) out[row[id]] = row[label].charAt(0).toUpperCase() + row[label].slice(1);
+  return out;
+};
+
+// Plages 3GPP par bande, en MHz : [émission de l'antenne, réception]. La 5G 3500 utilise la même plage dans les deux sens.
+// Une plage déclarée hors de sa bande est une erreur de saisie : elle est ignorée.
+const PLAN = {
+  700: [[758, 803], [703, 748]],
+  800: [[791, 821], [832, 862]],
+  900: [[925, 960], [880, 915]],
+  1800: [[1805, 1880], [1710, 1785]],
+  2100: [[2110, 2170], [1920, 1980]],
+  2600: [[2620, 2690], [2500, 2570]],
+  3500: [[3400, 3800], null],
+};
+const merge = (ranges) => {
+  const out = [];
+  [...ranges].sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([lo, hi]) => {
+    const last = out[out.length - 1];
+    if (last && lo <= last[1]) last[1] = Math.max(last[1], hi);
+    else out.push([lo, hi]);
+  });
+  return out;
+};
+
+const ADM = { 227: 'vini', 246: 'ora', 267: 'vodafone' };
+const natures = await labels('SUP_NATURE', 'NAT_ID', 'NAT_LB_NOM');
+const owners = await labels('SUP_PROPRIETAIRE', 'TPO_ID', 'TPO_LB');
+const isPF = (line) => line.startsWith('987');
+// Une station partagée n'a qu'un titulaire : ses fréquences ne sont attribuées qu'à lui
+const stationOwner = {};
+for await (const row of table('SUP_STATION', isPF)) stationOwner[row.STA_NM_ANFR] = ADM[row.ADM_ID];
+const emitters = {};
+for await (const row of table('SUP_EMETTEUR', (l) => l.includes(';987'))) emitters[row.EMR_ID] = row.EMR_LB_SYSTEME;
+const bands = {};
+for await (const row of table('SUP_BANDE', isPF)) {
+  if (row.BAN_FG_UNITE !== 'M' || !emitters[row.EMR_ID]) continue;
+  (bands[`${row.STA_NM_ANFR}|${emitters[row.EMR_ID]}`] ||= []).push(
+    [row.BAN_NB_F_DEB, row.BAN_NB_F_FIN].map((v) => Number(v.replace(',', '.')))
+  );
+}
+const frequencies = (station, systeme, op) => {
+  const plan = PLAN[systeme.split(' ').pop()];
+  if (!plan) throw new Error(`Bande inconnue : ${systeme}`);
+  if (stationOwner[station] !== op) return [[], []];
+  const found = bands[`${station}|${systeme}`] || [];
+  return plan.map((w) => (w ? merge(found.filter(([lo, hi]) => lo >= w[0] && hi <= w[1] && lo < hi)) : []));
+};
+
+// Les mentions de propriétaires particuliers (« propriété de M. … ») ne sont pas republiées
+const PRIVATE = /(^|\s)(m\.|(mr|mme|mlle|monsieur|madame|prop)(?=[\s.]))|propri[eé]t[eé](?!.*\bopt\b)/i;
+const address = (row) =>
+  [row.adr_lb_lieu, row.adr_lb_add1, row.adr_lb_add2, row.adr_lb_add3].map((v) => v.trim()).filter((v) => v && !PRIVATE.test(v));
 
 let header;
 let date = '';
 const sites = new Map();
-for await (const line of createInterface({ input: createReadStream(file, 'utf8'), crlfDelay: Infinity })) {
+for await (const line of lines(file)) {
   if (!header) {
     if (line.includes(';')) sep = ';';
     header = parse(line.replace(/^\uFEFF/, ''));
@@ -45,19 +113,42 @@ for await (const line of createInterface({ input: createReadStream(file, 'utf8')
   if (!sites.has(id)) {
     sites.set(id, {
       id, lat, lon,
-      lieu: (row.adr_lb_lieu || row.adr_lb_add1 || row.adr_lb_add2).trim(),
+      lieu: address(row)[0] || '',
       commune: COMMUNES[Number(row.code_insee) - 98711] || '',
       ops: {},
     });
   }
   const { ops } = sites.get(id);
-  (ops[op] ||= new Set()).add(row.generation);
+  const supports = (ops[op] ||= {});
+  const support = (supports[row.sup_id] ||= {
+    station: row.sta_nm_anfr,
+    hauteur: Number(row.sup_nm_haut) || null,
+    nature: natures[row.nat_id] || '',
+    proprietaire: owners[Number(row.tpo_id)] || '',
+    adresse: address(row).join(', '),
+    systemes: [],
+  });
+  const [emission, reception] = frequencies(row.sta_nm_anfr, row.emr_lb_systeme, op);
+  support.systemes.push({
+    gen: row.generation,
+    systeme: row.emr_lb_systeme,
+    emission,
+    reception,
+    azimuts: row.list_azimut.split('|').filter((a) => /^\d+$/.test(a)).map(Number),
+    date: row.emr_dt,
+    statut: row.statut,
+  });
   if (row.date_maj > date) date = row.date_maj;
 }
 
 const out = [...sites.values()].map((s) => ({
   ...s,
-  ops: Object.fromEntries(ORDER.filter((o) => s.ops[o]).map((o) => [o, [...s.ops[o]].sort()])),
+  ops: Object.fromEntries(ORDER.filter((o) => s.ops[o]).map((o) => [o, Object.values(s.ops[o]).map((x) => ({
+    ...x,
+    systemes: x.systemes.sort((a, b) => b.gen.localeCompare(a.gen) || parseInt(a.systeme.split(' ').pop(), 10) - parseInt(b.systeme.split(' ').pop(), 10)),
+  }))])),
 }));
 writeFileSync(new URL('../public/antennes.json', import.meta.url), JSON.stringify({ date: date.slice(0, 10), sites: out }));
 console.log(`${out.length} emplacements`, Object.fromEntries(ORDER.map((o) => [o, out.filter((s) => s.ops[o]).length])));
+const systems = out.flatMap((s) => Object.values(s.ops).flat().flatMap((x) => x.systemes));
+console.log(`${systems.length} systèmes, dont ${systems.filter((x) => !x.emission.length).length} sans plage de fréquences`);

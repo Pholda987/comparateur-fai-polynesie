@@ -282,6 +282,22 @@ button, select, input { font: inherit; color: inherit; }
 .antennes-alert { border: 1px solid var(--trait-fort); border-radius: 12px; padding: 10px 14px; background: var(--panneau); font-size: 0.92rem; }
 .antennes-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .antennes-map { height: 520px; border-radius: 16px; border: 1px solid var(--trait); z-index: 0; font-family: var(--font); }
+.antennes-map { grid-column: 1; }
+.antennes-side { grid-column: 2; grid-row: 1 / span 2; }
+.fiche { grid-column: 1; border: 1px solid var(--trait); border-radius: 16px; background: var(--panneau); padding: 20px; display: grid; gap: 18px; font-size: 0.88rem; }
+.fiche h4 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.fiche header p, .fiche dt { color: var(--texte-3); }
+.fiche dt { font-size: 0.78rem; }
+.fiche dd { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fiche-op { display: grid; gap: 12px; border-top: 1px solid var(--trait); padding-top: 16px; }
+.fiche h5 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.fiche h5 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--op); box-shadow: 0 0 0 1.5px rgba(255,255,255,.7); }
+.fiche-support { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 20px; }
+.fiche-support .wide { grid-column: 1 / -1; }
+.fiche-systemes { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.fiche-systemes li { border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; }
+.fiche-systemes dl { display: grid; gap: 6px; }
+.fiche-band { font-size: 1rem; margin-bottom: 8px; }
 .antennes-hint { border: 1px dashed var(--trait-fort); border-radius: 14px; padding: 18px; color: var(--texte-2); font-size: 0.92rem; }
 .antennes-list { list-style: none; display: grid; gap: 8px; }
 .antenne {
@@ -304,4 +320,6 @@ button, select, input { font: inherit; color: inherit; }
   .antennes-intro { flex-direction: column; align-items: stretch; gap: 14px; }
   .antennes-body { grid-template-columns: minmax(0, 1fr); }
   .antennes-map { height: 380px; }
+  .antennes-side { grid-column: 1; grid-row: auto; }
+  .fiche { padding: 16px; }
 }

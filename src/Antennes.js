@@ -16,6 +16,14 @@ const GEO_ERRORS = {
 const fmtKm = (m) =>
   m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`;
 
+const techs = (supports) => [...new Set(supports.flatMap((s) => s.systemes.map((x) => x.gen)))].sort().join(', ');
+
+const fmtRanges = (ranges) =>
+  ranges.map((r) => r.map((v) => v.toLocaleString('fr-FR', { useGrouping: false })).join(' à ')).join(' et ');
+
+const COMPASS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
+const fmtAzimuth = (a) => `${a}° (${COMPASS[Math.round(a / 45) % 8]})`;
+
 const fmtDate = (iso) => iso.split('-').reverse().join('/');
 
 // Contenu en nœuds DOM (textContent) : les libellés viennent d'un fichier externe
@@ -24,13 +32,51 @@ const popupContent = (site) => {
   const title = document.createElement('strong');
   title.textContent = site.lieu || site.commune;
   box.appendChild(title);
-  Object.entries(site.ops).forEach(([id, techs]) => {
+  Object.entries(site.ops).forEach(([id, supports]) => {
     const line = document.createElement('div');
-    line.textContent = `${operators[id].name} : ${techs.join(', ')}`;
+    line.textContent = `${operators[id].name} : ${techs(supports)}`;
     box.appendChild(line);
   });
   return box;
 };
+
+const Fiche = ({ site, operator }) => (
+  <section className="fiche" aria-label="Fiche de l'antenne">
+    <header>
+      <h4>{site.lieu || site.commune}</h4>
+      <p>{site.commune} · {site.lat.toLocaleString('fr-FR', { maximumFractionDigits: 5 })} ; {site.lon.toLocaleString('fr-FR', { maximumFractionDigits: 5 })}</p>
+    </header>
+    {Object.entries(site.ops)
+      .filter(([id]) => !operator || id === operator)
+      .flatMap(([id, supports]) => supports.map((s) => (
+        <div key={`${id}-${s.station}-${s.adresse}`} className="fiche-op">
+          <h5 style={{ '--op': operators[id].color }}><span className="dot" />{operators[id].name}</h5>
+          <dl className="fiche-support">
+            {s.nature && <div><dt>Support</dt><dd>{s.nature}</dd></div>}
+            {s.hauteur && <div><dt>Hauteur</dt><dd>{s.hauteur.toLocaleString('fr-FR')} m</dd></div>}
+            {s.proprietaire && <div><dt>Propriétaire du support</dt><dd>{s.proprietaire}</dd></div>}
+            <div><dt>N° de station ANFR</dt><dd>{s.station}</dd></div>
+            {s.adresse && <div className="wide"><dt>Adresse déclarée</dt><dd>{s.adresse}</dd></div>}
+          </dl>
+          <ul className="fiche-systemes">
+            {s.systemes.map((x) => (
+              <li key={x.systeme}>
+                <p className="fiche-band"><strong>{x.gen}</strong> {x.systeme.split(' ').pop()} MHz</p>
+                <dl>
+                  {x.emission.length === 0 && x.reception.length === 0 && <div><dt>Fréquences exactes</dt><dd>Non publiées</dd></div>}
+                  {x.emission.length > 0 && <div><dt>{x.gen === '5G' ? 'Émission et réception' : 'Émission'}</dt><dd>{fmtRanges(x.emission)} MHz</dd></div>}
+                  {x.reception.length > 0 && <div><dt>Réception</dt><dd>{fmtRanges(x.reception)} MHz</dd></div>}
+                  <div><dt>Orientation</dt><dd>{x.azimuts.length ? x.azimuts.map(fmtAzimuth).join(', ') : 'Non renseignée'}</dd></div>
+                  <div><dt>Mise en service</dt><dd>{x.date ? fmtDate(x.date) : 'Non renseignée'}</dd></div>
+                  <div><dt>Statut</dt><dd>{x.statut}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )))}
+  </section>
+);
 
 const Antennes = ({ operator }) => {
   const [data, setData] = useState(null);
@@ -86,6 +132,8 @@ const Antennes = ({ operator }) => {
       .sort((a, b) => a.distance - b.distance)
       .slice(0, NEARBY);
   }, [sites, position]);
+
+  const selectedSite = sites.find((s) => s.id === selected);
 
   // Toutes les antennes de l'opérateur choisi
   useEffect(() => {
@@ -184,8 +232,10 @@ const Antennes = ({ operator }) => {
       <div className="antennes-body">
         <div ref={mapEl} className="antennes-map" role="region" aria-label="Carte des antennes mobiles" />
 
+        {selectedSite && <Fiche site={selectedSite} operator={operator} />}
+
         <div className="antennes-side" aria-live="polite">
-          {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches.</p>}
+          {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches. Touchez une antenne pour ouvrir sa fiche détaillée.</p>}
           {position && data && nearby.length === 0 && (
             <p className="antennes-hint">Aucune antenne répertoriée à moins de {MAX_KM} km de cette position.</p>
           )}
@@ -202,9 +252,9 @@ const Antennes = ({ operator }) => {
                     {site.lieu && site.commune && <span className="antenne-commune">{site.commune}</span>}
                     {Object.entries(site.ops)
                       .filter(([id]) => !operator || id === operator)
-                      .map(([id, techs]) => (
+                      .map(([id, supports]) => (
                         <span key={id} className="antenne-op" style={{ '--op': operators[id].color }}>
-                          <span className="dot" />{operators[id].name} : {techs.join(', ')}
+                          <span className="dot" />{operators[id].name} : {techs(supports)}
                         </span>
                       ))}
                   </button>
@@ -217,7 +267,7 @@ const Antennes = ({ operator }) => {
 
       <p className="antennes-source">
         {data && `${sites.length} emplacements déclarés en service ou techniquement opérationnels. `}
-        Source : ANFR, Observatoire du déploiement mobile (Licence Ouverte 2.0){data && `, données du ${fmtDate(data.date)}`}.
+        Sources : ANFR, Observatoire du déploiement mobile et installations de plus de 5 watts (Licence Ouverte 2.0){data && `, données du ${fmtDate(data.date)}`}.
         Votre position reste dans votre navigateur, le comparateur ne l&apos;enregistre pas.
       </p>
     </div>

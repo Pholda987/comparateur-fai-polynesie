@@ -33,6 +33,11 @@ const mergeTv = (list) =>
     });
 const offers = Object.fromEntries(Object.entries(allOffers).map(([id, list]) => [id, mergeTv(list)]));
 
+// Lien vers une antenne précise : ?antenne=lat,lon&operateur=vini
+const LINK = new URLSearchParams(window.location.search);
+const SHARED = /^-?[\d.]+,-?[\d.]+$/.test(LINK.get('antenne') || '') ? LINK.get('antenne') : null;
+const SHARED_OPERATOR = operators[LINK.get('operateur')] ? LINK.get('operateur') : null;
+
 const SORTS = [
   { id: 'price', label: 'Prix croissant' },
   { id: 'speed', label: 'Débit le plus rapide' },
@@ -204,13 +209,13 @@ const OfferCard = ({ offer, tab, reva, best }) => {
 };
 
 const App = () => {
-  const [tab, setTab] = useState('fibre');
+  const [tab, setTab] = useState(SHARED ? 'antennes' : 'fibre');
   const [operator, setOperator] = useState(null);
   const [sort, setSort] = useState('price');
   const [reva, setReva] = useState(false);
   const [noCommit, setNoCommit] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false); // panneau « Trier et filtrer » sur téléphone
-  const [mapChoice, setMapChoice] = useState(undefined); // choix manuel dans l'onglet Antennes (null = tous)
+  const [mapChoice, setMapChoice] = useState(SHARED ? SHARED_OPERATOR : undefined); // choix manuel dans l'onglet Antennes (null = tous)
   const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
 
   const isMobile = tab === 'mobile';
@@ -371,7 +376,7 @@ const App = () => {
                   l&apos;opérateur de la box, pas forcément celui de votre carte SIM : changez-le ci-dessus si besoin.
                 </p>
               )}
-              <Antennes operator={mapOperator} />
+              <Antennes operator={mapOperator} shared={SHARED} />
             </Suspense>
           ) : (<>
           <div className="list-bar">

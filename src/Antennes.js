@@ -29,11 +29,54 @@ const toward = (deg) => {
   return /^[eo]/.test(name) ? `à l'${name}` : `au ${name}`;
 };
 
-const shownOps = (site, operator) => Object.entries(site.ops).filter(([id]) => !operator || id === operator);
+const hasTech = (supports, tech) => supports.some((s) => s.systemes.some((x) => x.gen === tech));
+const shownOps = (site, operator, tech) =>
+  Object.entries(site.ops).filter(([id, supports]) => (!operator || id === operator) && (!tech || hasTech(supports, tech)));
+
+const TECHS = [
+  { id: null, label: 'Toutes' },
+  { id: '4G', label: '4G' },
+  { id: '5G', label: '5G' },
+];
+
+// Lien qui rouvre l'onglet sur cette antenne ; App.js lit ces paramètres au chargement
+const shareUrl = (site, operator) => {
+  const params = new URLSearchParams({ antenne: site.id });
+  if (operator) params.set('operateur', operator);
+  return `${window.location.origin}/?${params}`;
+};
+
+const ShareButton = ({ site, operator }) => {
+  const [state, setState] = useState(null); // null | copied | manual
+  const url = shareUrl(site, operator);
+  const share = async () => {
+    const name = site.lieu || site.commune;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Antenne ${name}`, text: `Antenne mobile ${name}, ${site.commune}`, url });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return; // partage annulé par le visiteur
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setState('copied');
+    } catch (err) {
+      setState('manual');
+    }
+  };
+  return (
+    <div className="share">
+      <button className="share-button" onClick={share}>{state === 'copied' ? 'Lien copié' : 'Partager'}</button>
+      {state === 'manual' && <input className="share-url" readOnly value={url} aria-label="Lien à copier" onFocus={(e) => e.target.select()} />}
+    </div>
+  );
+};
 
 // L'antenne émet-elle vers le visiteur ? null si aucune orientation n'est publiée
-const facing = (site, operator, here) => {
-  const azimuths = shownOps(site, operator).flatMap(([, supports]) => siteAzimuths(supports));
+const facing = (site, operator, tech, here) => {
+  const azimuths = shownOps(site, operator, tech).flatMap(([, supports]) => siteAzimuths(supports, tech));
   return azimuths.length ? covers(azimuths, bearing(site, here)) : null;
 };
 const FACING = { true: 'Émet vers vous', false: 'Émet surtout dans d\'autres directions', null: 'Orientation non publiée' };
@@ -58,6 +101,7 @@ const Fiche = ({ site, operator }) => (
   <section className="fiche" aria-label="Fiche de l'antenne">
     <header>
       <h4>{site.lieu || site.commune}</h4>
+      <ShareButton key={site.id} site={site} operator={operator} />
       <p>{site.commune} · {site.lat.toLocaleString('fr-FR', { maximumFractionDigits: 5 })} ; {site.lon.toLocaleString('fr-FR', { maximumFractionDigits: 5 })}</p>
     </header>
     {Object.entries(site.ops)
@@ -95,7 +139,8 @@ const Fiche = ({ site, operator }) => (
   </section>
 );
 
-const Antennes = ({ operator }) => {
+const Antennes = ({ operator, shared }) => {
+  const [tech, setTech] = useState(null); // null = toutes les technologies
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [position, setPosition] = useState(null); // { lat, lon, accuracy }
@@ -105,6 +150,7 @@ const Antennes = ({ operator }) => {
   const [geoError, setGeoError] = useState(null);
   const [selected, setSelected] = useState(null);
 
+  const rootEl = useRef(null);
   const mapEl = useRef(null);
   const map = useRef(null);
   const sitesLayer = useRef(null);
@@ -112,7 +158,7 @@ const Antennes = ({ operator }) => {
   const sectorLayer = useRef(null);
   const markers = useRef({});
   const watch = useRef(null);
-  const pinned = useRef(null); // antenne choisie par le visiteur, gardée pendant le déplacement
+  const pinned = useRef(shared); // antenne choisie par le visiteur, gardée pendant le déplacement
   const refit = useRef(true); // recadrer la carte au prochain changement
 
   useEffect(() => {
@@ -147,8 +193,8 @@ const Antennes = ({ operator }) => {
   }, []);
 
   const sites = useMemo(
-    () => (data ? data.sites.filter((s) => !operator || s.ops[operator]) : []),
-    [data, operator]
+    () => (data ? data.sites.filter((s) => shownOps(s, operator, tech).length) : []),
+    [data, operator, tech]
   );
 
   const nearby = useMemo(() => {
@@ -168,8 +214,8 @@ const Antennes = ({ operator }) => {
     sitesLayer.current.clearLayers();
     markers.current = {};
     sites.forEach((site) => {
-      const ids = Object.keys(site.ops);
-      const color = operator || ids.length === 1 ? operators[operator || ids[0]].color : '#1d3fae';
+      const ids = shownOps(site, operator, tech).map(([id]) => id);
+      const color = ids.length === 1 ? operators[ids[0]].color : '#1d3fae';
       markers.current[site.id] = L.circleMarker([site.lat, site.lon], {
         radius: 7, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false,
       })
@@ -177,13 +223,22 @@ const Antennes = ({ operator }) => {
         .on('click', () => { pinned.current = site.id; setSelected(site.id); })
         .addTo(sitesLayer.current);
     });
-  }, [sites, operator]);
+  }, [sites, operator, tech]);
 
-  // Un changement d'opérateur recadre la carte sur ses antennes
-  useEffect(() => { refit.current = true; }, [operator]);
+  // Lien partagé : la carte s'ouvre sur l'antenne
+  const sharedSite = data && shared ? data.sites.find((s) => s.id === shared) : null;
+  useEffect(() => {
+    if (!sharedSite) return;
+    map.current.setView([sharedSite.lat, sharedSite.lon], 16);
+    rootEl.current.scrollIntoView();
+  }, [sharedSite]);
+
+  // Un changement de filtre recadre la carte sur les antennes concernées
+  useEffect(() => { refit.current = true; }, [operator, tech]);
 
   // Nouvelle position ou nouvel opérateur : l'antenne la plus proche est mise en avant, sauf choix du visiteur
   useEffect(() => {
+    if (!data) return;
     if (pinned.current && !sites.some((s) => s.id === pinned.current)) pinned.current = null;
     setSelected(pinned.current || (nearby.length ? nearby[0].site.id : null));
     if (!position) return;
@@ -201,7 +256,7 @@ const Antennes = ({ operator }) => {
     } else {
       map.current.setView(here, 9);
     }
-  }, [nearby, position, sites, following]);
+  }, [nearby, position, sites, following, data]);
 
   // Position du visiteur, reliée à chaque antenne proche et à l'antenne sélectionnée
   useEffect(() => {
@@ -237,8 +292,8 @@ const Antennes = ({ operator }) => {
       list.forEach((site) => {
         const active = site.id === selected;
         const center = m.latLngToLayerPoint([site.lat, site.lon]);
-        shownOps(site, operator).forEach(([id, supports]) =>
-          sectorArcs(siteAzimuths(supports)).forEach((arc) => {
+        shownOps(site, operator, tech).forEach(([id, supports]) =>
+          sectorArcs(siteAzimuths(supports, tech)).forEach((arc) => {
             L.polygon(arcPoints(center, arc, active ? 78 : 40).map((p) => m.layerPointToLatLng(p)), {
               color: operators[id].color, weight: active ? 1.5 : 0.5, fillColor: operators[id].color,
               fillOpacity: active ? 0.28 : 0.14, interactive: false,
@@ -266,7 +321,7 @@ const Antennes = ({ operator }) => {
     draw();
     m.on('zoomend', draw);
     return () => { m.off('zoomend', draw); };
-  }, [nearby, selected, selectedSite, operator, position]);
+  }, [nearby, selected, selectedSite, operator, tech, position]);
 
   const stop = useCallback(() => {
     if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
@@ -321,7 +376,7 @@ const Antennes = ({ operator }) => {
   };
 
   return (
-    <div className="antennes">
+    <div className="antennes" ref={rootEl}>
       <div className="antennes-intro">
         <div>
           <h3>Quelles antennes sont près de vous ?</h3>
@@ -339,6 +394,16 @@ const Antennes = ({ operator }) => {
         </div>
       </div>
 
+      <div className="tech-filter" role="group" aria-label="Technologie">
+        <span>Réseau</span>
+        {TECHS.map((t) => (
+          <button key={t.label} className={tech === t.id ? 'chip active' : 'chip'} aria-pressed={tech === t.id} onClick={() => setTech(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {data && shared && !sharedSite && <p className="antennes-alert" role="alert">L&apos;antenne de ce lien n&apos;est plus répertoriée.</p>}
       {tracking && <p className="antennes-live"><span className="live-dot" />Suivi en direct : le point et les distances se mettent à jour quand vous bougez.</p>}
       {geoError && <p className="antennes-alert" role="alert">{geoError}</p>}
       {loadError && <p className="antennes-alert" role="alert">La liste des antennes n&apos;a pas pu être chargée. Rechargez la page.</p>}
@@ -351,14 +416,14 @@ const Antennes = ({ operator }) => {
         <div className="antennes-side" aria-live={tracking ? 'off' : 'polite'}>
           {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches. Touchez une antenne pour ouvrir sa fiche détaillée.</p>}
           {position && data && nearby.length === 0 && (
-            <p className="antennes-hint">Aucune antenne répertoriée à moins de {MAX_KM} km de cette position.</p>
+            <p className="antennes-hint">Aucune antenne{tech && ` ${tech}`} répertoriée à moins de {MAX_KM} km de cette position.</p>
           )}
           {nearby.length > 0 && (
             <ol className="antennes-list">
               {nearby.map(({ site, distance }, i) => (
                 <li key={site.id}>
                   <button className={selected === site.id ? 'antenne active' : 'antenne'} aria-pressed={selected === site.id} onClick={() => show(site)}>
-                    {i === 0 && <span className="antenne-first">{operator ? 'La plus probable' : 'La plus proche'}</span>}
+                    {i === 0 && <span className="antenne-first">{tech ? `La plus proche en ${tech}` : operator ? 'La plus probable' : 'La plus proche'}</span>}
                     <span className="antenne-head">
                       <strong>{site.lieu || site.commune}</strong>
                       <span className="antenne-km">{fmtKm(distance)}</span>
@@ -366,14 +431,13 @@ const Antennes = ({ operator }) => {
                     <span className="antenne-commune">
                       {site.lieu && site.commune ? `${site.commune}, ${toward(bearing(position, site))}` : `Direction : ${compassName(bearing(position, site))}`}
                     </span>
-                    {Object.entries(site.ops)
-                      .filter(([id]) => !operator || id === operator)
+                    {shownOps(site, operator, tech)
                       .map(([id, supports]) => (
                         <span key={id} className="antenne-op" style={{ '--op': operators[id].color }}>
                           <span className="dot" />{operators[id].name} : {techs(supports)}
                         </span>
                       ))}
-                    <span className="antenne-commune">{FACING[facing(site, operator, position)]}</span>
+                    <span className="antenne-commune">{FACING[facing(site, operator, tech, position)]}</span>
                   </button>
                 </li>
               ))}
@@ -390,7 +454,7 @@ const Antennes = ({ operator }) => {
       )}
 
       <p className="antennes-source">
-        {data && `${sites.length} emplacements déclarés en service ou techniquement opérationnels. `}
+        {data && `${sites.length} emplacements ${tech ? `${tech} ` : ''}déclarés en service ou techniquement opérationnels. `}
         Sources : ANFR, Observatoire du déploiement mobile et installations de plus de 5 watts (Licence Ouverte 2.0){data && `, données du ${fmtDate(data.date)}`}.
         Votre position reste dans votre navigateur. Votre adresse IP sert à reconnaître votre opérateur. Le comparateur n&apos;enregistre ni l&apos;une ni l&apos;autre.
       </p>

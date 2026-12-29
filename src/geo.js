@@ -18,8 +18,9 @@ export const bearing = (a, b) => {
 const gap = (a, b) => Math.abs(((((a - b + 180) % 360) + 360) % 360) - 180);
 export const covers = (azimuths, deg) => azimuths.some((a) => gap(a, deg) <= SECTOR / 2);
 
-// Azimuts déclarés par un opérateur sur un site, sans doublon
-export const siteAzimuths = (supports) => [...new Set(supports.flatMap((s) => s.systemes.flatMap((x) => x.azimuts)))];
+// Azimuts déclarés par un opérateur sur un site, sans doublon, pour une technologie ou toutes
+export const siteAzimuths = (supports, tech) =>
+  [...new Set(supports.flatMap((s) => s.systemes.filter((x) => !tech || x.gen === tech).flatMap((x) => x.azimuts)))];
 
 // Réunit les secteurs qui se chevauchent en arcs [début, fin], fin pouvant dépasser 360
 export const sectorArcs = (azimuths) => {

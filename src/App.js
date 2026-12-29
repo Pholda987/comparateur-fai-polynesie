@@ -1,5 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { operators, offers } from './data';
+
+// Carte chargée seulement à l'ouverture de l'onglet
+const Antennes = lazy(() => import('./Antennes'));
 
 const TABS = [
   { id: 'fibre', label: 'Fibre' },
@@ -7,6 +10,9 @@ const TABS = [
   { id: 'mobile', label: 'Mobile' },
   { id: 'fibrePro', label: 'Fibre PRO' },
 ];
+
+// Onglets affichés : les catégories d'offres, puis la carte des antennes
+const NAV = [...TABS, { id: 'antennes', label: 'Antennes' }];
 
 const SORTS = [
   { id: 'price', label: 'Prix croissant' },
@@ -164,12 +170,13 @@ const App = () => {
   const [noCommit, setNoCommit] = useState(false);
 
   const isMobile = tab === 'mobile';
-  const revaAvailable = offers[tab].some((o) => o.reva);
+  const isMap = tab === 'antennes';
+  const revaAvailable = !isMap && offers[tab].some((o) => o.reva);
   const revaOn = reva && revaAvailable;
 
   const list = useMemo(() => {
     const eff = (o) => (revaOn && o.reva ? o.reva.price : o.price);
-    const byOperator = offers[tab].filter((o) => !operator || o.operator === operator);
+    const byOperator = (offers[tab] || []).filter((o) => !operator || o.operator === operator);
     const items = noCommit ? byOperator.filter((o) => o.engagement && o.engagement.min === 0) : byOperator;
     const hiddenUnknown = noCommit ? byOperator.filter((o) => !o.engagement).length : 0;
     const sorted = [...items];
@@ -216,7 +223,7 @@ const App = () => {
 
           <div className="controls">
             <div className="tabs" role="tablist" aria-label="Type d'offre">
-              {TABS.map((t) => (
+              {NAV.map((t) => (
                 <button
                   key={t.id}
                   role="tab"
@@ -251,18 +258,18 @@ const App = () => {
                 ))}
               </div>
 
-              <label className="sort">
+              {!isMap && <label className="sort">
                 <span>Trier par</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value)}>
                   {sortOptions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
-              </label>
+              </label>}
 
-              <label className="switch">
+              {!isMap && <label className="switch">
                 <input type="checkbox" checked={noCommit} onChange={(e) => setNoCommit(e.target.checked)} />
                 <span className="switch-ui" aria-hidden="true" />
                 <span>Sans engagement possible</span>
-              </label>
+              </label>}
 
               {revaAvailable && (
                 <label className="switch">
@@ -274,6 +281,11 @@ const App = () => {
             </div>
           </div>
 
+          {isMap ? (
+            <Suspense fallback={<p className="count">Chargement de la carte…</p>}>
+              <Antennes operator={operator} />
+            </Suspense>
+          ) : (<>
           <p className="count">
             {list.sorted.length} offre{list.sorted.length > 1 ? 's' : ''}
             {operator ? ` chez ${operators[operator].name}` : ''}
@@ -287,6 +299,7 @@ const App = () => {
               <OfferCard key={o.name} offer={o} tab={tab} reva={revaOn} best={o.name === list.bestName} />
             ))}
           </div>
+          </>)}
         </section>
 
         <section className="operators" aria-labelledby="op-titre">

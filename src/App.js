@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { operators, offers } from './data';
 
 // Carte chargée seulement à l'ouverture de l'onglet
@@ -168,9 +168,30 @@ const App = () => {
   const [sort, setSort] = useState('price');
   const [reva, setReva] = useState(false);
   const [noCommit, setNoCommit] = useState(false);
+  const [mapChoice, setMapChoice] = useState(undefined); // choix manuel dans l'onglet Antennes (null = tous)
+  const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
 
   const isMobile = tab === 'mobile';
   const isMap = tab === 'antennes';
+  // Le choix manuel passe toujours avant l'opérateur reconnu, qui ne sert que dans l'onglet Antennes
+  const mapOperator = mapChoice !== undefined ? mapChoice : operator || detected;
+  const shownOperator = isMap ? mapOperator : operator;
+  const pickOperator = isMap ? setMapChoice : setOperator;
+  const autoPicked = isMap && mapChoice === undefined && !operator && detected;
+
+  useEffect(() => {
+    if (!isMap) return undefined;
+    // En Wi-Fi, la connexion est celle de la box, pas celle de la carte SIM (info absente sur iPhone)
+    const type = navigator.connection && navigator.connection.type;
+    if (type === 'wifi' || type === 'ethernet') return undefined;
+    let alive = true;
+    fetch('/api/operateur')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => alive && d && operators[d.operateur] && setDetected(d.operateur))
+      .catch(() => {}); // sans détection, le choix reste manuel
+    return () => { alive = false; };
+  }, [isMap]);
+
   const revaAvailable = !isMap && offers[tab].some((o) => o.reva);
   const revaOn = reva && revaAvailable;
 
@@ -241,16 +262,16 @@ const App = () => {
 
             <div className="filters">
               <div className="chips" role="group" aria-label="Opérateur">
-                <button className={!operator ? 'chip active' : 'chip'} onClick={() => setOperator(null)}>
+                <button className={!shownOperator ? 'chip active' : 'chip'} onClick={() => pickOperator(null)}>
                   Tous
                 </button>
                 {Object.entries(operators).map(([id, op]) => (
                   <button
                     key={id}
                     style={{ '--op': op.color }}
-                    className={operator === id ? 'chip active' : 'chip'}
-                    aria-pressed={operator === id}
-                    onClick={() => setOperator(operator === id ? null : id)}
+                    className={shownOperator === id ? 'chip active' : 'chip'}
+                    aria-pressed={shownOperator === id}
+                    onClick={() => pickOperator(shownOperator === id ? null : id)}
                   >
                     <span className="dot" />
                     {op.name}
@@ -283,7 +304,13 @@ const App = () => {
 
           {isMap ? (
             <Suspense fallback={<p className="count">Chargement de la carte…</p>}>
-              <Antennes operator={operator} />
+              {autoPicked && (
+                <p className="count" role="status">
+                  {operators[detected].name} est présélectionné d&apos;après votre connexion internet. En Wi-Fi, c&apos;est
+                  l&apos;opérateur de la box, pas forcément celui de votre carte SIM : changez-le ci-dessus si besoin.
+                </p>
+              )}
+              <Antennes operator={mapOperator} />
             </Suspense>
           ) : (<>
           <p className="count">

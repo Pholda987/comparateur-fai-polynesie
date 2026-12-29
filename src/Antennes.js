@@ -271,7 +271,7 @@ const Antennes = ({ operator }) => {
       <p className="antennes-source">
         {data && `${sites.length} emplacements déclarés en service ou techniquement opérationnels. `}
         Sources : ANFR, Observatoire du déploiement mobile et installations de plus de 5 watts (Licence Ouverte 2.0){data && `, données du ${fmtDate(data.date)}`}.
-        Votre position reste dans votre navigateur, le comparateur ne l&apos;enregistre pas.
+        Votre position reste dans votre navigateur. Votre adresse IP sert à reconnaître votre opérateur. Le comparateur n&apos;enregistre ni l&apos;une ni l&apos;autre.
       </p>
     </div>
   );

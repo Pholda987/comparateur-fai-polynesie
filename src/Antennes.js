@@ -1,7 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { operators } from './data';
+
+// Vue caméra chargée seulement à son ouverture
+const VueAR = lazy(() => import('./VueAR'));
+
+// Téléphones et tablettes : la vue caméra a besoin d'un appareil mobile avec capteur d'orientation
+const AR_CAPABLE =
+  typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches;
 
 const TAHITI = [-17.65, -149.45];
 const NEARBY = 5; // nombre d'antennes listées autour du visiteur
@@ -89,11 +96,16 @@ const Antennes = ({ operator }) => {
   const [geoError, setGeoError] = useState(null);
   const [selected, setSelected] = useState(null);
 
+  const [ar, setAr] = useState(false);
+  const [arError, setArError] = useState(null);
+
   const mapEl = useRef(null);
   const map = useRef(null);
   const sitesLayer = useRef(null);
   const userLayer = useRef(null);
   const markers = useRef({});
+  const ficheEl = useRef(null);
+  const wanted = useRef(null); // antenne choisie dans la vue caméra
 
   useEffect(() => {
     let alive = true;
@@ -126,15 +138,16 @@ const Antennes = ({ operator }) => {
     [data, operator]
   );
 
-  const nearby = useMemo(() => {
-    if (!position) return [];
-    const here = L.latLng(position.lat, position.lon);
+  const nearest = useCallback((from, count) => {
+    const here = L.latLng(from.lat, from.lon);
     return sites
       .map((site) => ({ site, distance: here.distanceTo([site.lat, site.lon]) }))
       .filter((n) => n.distance <= MAX_KM * 1000)
       .sort((a, b) => a.distance - b.distance)
-      .slice(0, NEARBY);
-  }, [sites, position]);
+      .slice(0, count);
+  }, [sites]);
+
+  const nearby = useMemo(() => (position ? nearest(position, NEARBY) : []), [nearest, position]);
 
   const selectedSite = sites.find((s) => s.id === selected);
 
@@ -156,7 +169,9 @@ const Antennes = ({ operator }) => {
 
   // Nouvelle position ou nouvel opérateur : l'antenne la plus proche est mise en avant
   useEffect(() => {
-    setSelected(nearby.length ? nearby[0].site.id : null);
+    const fromAr = wanted.current;
+    wanted.current = null;
+    setSelected(fromAr || (nearby.length ? nearby[0].site.id : null));
     if (!position) return;
     const here = [position.lat, position.lon];
     if (nearby.length) {
@@ -207,6 +222,37 @@ const Antennes = ({ operator }) => {
     );
   }, []);
 
+  // L'accès à la boussole doit être demandé pendant l'appui sur le bouton (iPhone, Chrome récent).
+  // « true » demande l'orientation par rapport au nord ; Safari ignore ce paramètre.
+  const openAr = async () => {
+    setArError(null);
+    const { requestPermission } = window.DeviceOrientationEvent;
+    if (typeof requestPermission === 'function') {
+      const answer = await window.DeviceOrientationEvent.requestPermission(true).catch(() => 'denied');
+      // Hors iPhone, on ouvre quand même : la vue prévient d'elle-même si la boussole reste muette
+      if (answer !== 'granted' && 'webkitCompassHeading' in window.DeviceOrientationEvent.prototype) {
+        setArError("L'accès à l'orientation du téléphone est refusé : la réalité augmentée en a besoin. Rechargez la page, puis autorisez-le.");
+        return;
+      }
+    }
+    arPosition.current = null;
+    setAr(true);
+  };
+  // La carte n'est recentrée qu'à la fermeture, sur la dernière position mesurée
+  const arPosition = useRef(null);
+  const keepArPosition = useCallback((p) => { arPosition.current = p; }, []);
+  const closeAr = useCallback(() => {
+    setAr(false);
+    if (arPosition.current) setPosition(arPosition.current);
+  }, []);
+  const openFromAr = (site) => {
+    // Une nouvelle position resélectionne l'antenne la plus proche : on retient le choix fait dans la vue
+    if (arPosition.current && arPosition.current !== position) wanted.current = site.id;
+    closeAr();
+    setSelected(site.id);
+    setTimeout(() => { if (ficheEl.current) ficheEl.current.scrollIntoView({ behavior: 'smooth' }); }, 150);
+  };
+
   const show = (site) => {
     setSelected(site.id);
     map.current.panTo([site.lat, site.lon]);
@@ -224,18 +270,37 @@ const Antennes = ({ operator }) => {
             fréquence peuvent vous connecter à une autre.
           </p>
         </div>
-        <button className="locate" onClick={locate} disabled={locating || !data}>
-          {locating ? 'Localisation…' : 'Me localiser'}
-        </button>
+        <div className="antennes-actions">
+          <button className="locate" onClick={locate} disabled={locating || !data}>
+            {locating ? 'Localisation…' : 'Me localiser'}
+          </button>
+          {AR_CAPABLE && (
+            <button className="locate locate-ar" onClick={openAr} disabled={!data}>Voir en réalité augmentée</button>
+          )}
+        </div>
       </div>
 
+      {ar && (
+        <Suspense fallback={null}>
+          <VueAR
+            nearest={nearest}
+            techs={techs}
+            fmtKm={fmtKm}
+            start={position && position.accuracy ? position : null}
+            onPosition={keepArPosition}
+            onOpen={openFromAr}
+            onClose={closeAr}
+          />
+        </Suspense>
+      )}
+      {arError && <p className="antennes-alert" role="alert">{arError}</p>}
       {geoError && <p className="antennes-alert" role="alert">{geoError}</p>}
       {loadError && <p className="antennes-alert" role="alert">La liste des antennes n&apos;a pas pu être chargée. Rechargez la page.</p>}
 
       <div className="antennes-body">
         <div ref={mapEl} className="antennes-map" role="region" aria-label="Carte des antennes mobiles" />
 
-        {selectedSite && <Fiche site={selectedSite} operator={operator} />}
+        {selectedSite && <div ref={ficheEl} className="fiche-slot"><Fiche site={selectedSite} operator={operator} /></div>}
 
         <div className="antennes-side" aria-live="polite">
           {!position && <p className="antennes-hint">Localisez-vous, ou touchez la carte, pour voir les antennes les plus proches. Touchez une antenne pour ouvrir sa fiche détaillée.</p>}

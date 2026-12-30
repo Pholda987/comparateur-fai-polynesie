@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { operators, offers } from './data';
+import { operators, offers as allOffers } from './data';
 
 // Carte chargée seulement à l'ouverture de l'onglet
 const Antennes = lazy(() => import('./Antennes'));
@@ -13,6 +13,25 @@ const TABS = [
 
 // Onglets affichés : les catégories d'offres, puis la carte des antennes
 const NAV = [...TABS, { id: 'antennes', label: 'Antennes' }];
+
+// Menu fixe en bas de l'écran sur téléphone : « Fibre PRO » y est un choix dans Fibre
+const BOTTOM_NAV = [
+  { id: 'fibre', label: 'Fibre', tabs: ['fibre', 'fibrePro'], icon: <><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></> },
+  { id: 'box4g', label: 'Box 4G/5G', tabs: ['box4g'], icon: <><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 13V6M17 13V6M7 16.5h.01" /></> },
+  { id: 'mobile', label: 'Mobile', tabs: ['mobile'], icon: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></> },
+  { id: 'antennes', label: 'Antennes', tabs: ['antennes'], icon: <path d="M12 10v11M8 21h8M8.5 13a5 5 0 010-7M15.5 13a5 5 0 000-7M5.5 15.5a9 9 0 010-12M18.5 15.5a9 9 0 000-12" /> },
+];
+
+// Une offre « X + TV » est présentée comme une option de l'offre « X »
+const TV_SUFFIX = ' + TV';
+const mergeTv = (list) =>
+  list
+    .filter((o) => !(o.name.endsWith(TV_SUFFIX) && list.some((b) => b.name + TV_SUFFIX === o.name)))
+    .map((o) => {
+      const tv = list.find((t) => t.name === o.name + TV_SUFFIX);
+      return tv ? { ...o, tv } : o;
+    });
+const offers = Object.fromEntries(Object.entries(allOffers).map(([id, list]) => [id, mergeTv(list)]));
 
 const SORTS = [
   { id: 'price', label: 'Prix croissant' },
@@ -83,6 +102,7 @@ const EngagementSpec = ({ offer }) => (
 );
 
 const OfferCard = ({ offer, tab, reva, best }) => {
+  const [open, setOpen] = useState(false); // sur téléphone, le détail est replié
   const op = operators[offer.operator];
   const isMobile = tab === 'mobile';
   const isPro = tab === 'fibrePro';
@@ -94,7 +114,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
   const ratio = !isMobile && down ? Math.round(ratioPrice(offer, revaActive) / down) : null;
 
   return (
-    <article className={offer.discontinued ? 'offer offer-retired' : 'offer'} style={{ '--op': op.color }}>
+    <article className={`offer${offer.discontinued ? ' offer-retired' : ''}${open ? ' open' : ''}`} style={{ '--op': op.color }}>
       <header className="offer-head">
         <span className="op-chip">
           <OpLogo op={op} alt="" />
@@ -123,6 +143,23 @@ const OfferCard = ({ offer, tab, reva, best }) => {
       {revaActive && <p className="reva-note">Avec Vini Reva : {offer.reva.note}</p>}
       {offer.discontinued && <p className="retired-note">{offer.discontinued}</p>}
 
+      <p className="offer-line">
+        {isMobile ? `${offer.download}, ${data}` : `↓ ${offer.download} Mb/s   ↑ ${offer.upload} Mb/s   ${data}`}
+      </p>
+      {offer.tv && (
+        <p className="tv-line">Avec CANAL+ : {fmt(offer.tv.price)} F/mois (+ {fmt(offer.tv.price - offer.price)} F)</p>
+      )}
+      <button
+        className="offer-toggle"
+        aria-expanded={open}
+        aria-label={`${open ? 'Réduire' : 'Détails'} : ${offer.name}`}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? 'Réduire' : 'Détails'}
+        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" /></svg>
+      </button>
+
+      <div className="offer-more">
       {isMobile ? (
         <dl className="specs">
           <div><dt>Réseau</dt><dd>{offer.download}</dd></div>
@@ -157,7 +194,9 @@ const OfferCard = ({ offer, tab, reva, best }) => {
 
       <ul className="features">
         {offer.features.map((f) => <li key={f}>{f}</li>)}
+        {offer.tv && <li>Version avec TV : {offer.tv.features.join(', ')}</li>}
       </ul>
+      </div>
     </article>
   );
 };
@@ -208,6 +247,8 @@ const App = () => {
     } else {
       sorted.sort((a, b) => eff(a) - eff(b));
     }
+    // Les offres arrêtées passent toujours en dernier
+    sorted.sort((a, b) => Boolean(a.discontinued) - Boolean(b.discontinued));
     let bestName = null;
     const unlimited = items.filter((o) => o.data === 'Illimité' && num(o.download) && !o.discontinued);
     if (!isMobile && unlimited.length > 1) {
@@ -217,6 +258,11 @@ const App = () => {
     }
     return { sorted, bestName, hiddenUnknown };
   }, [tab, operator, sort, revaOn, isMobile, noCommit]);
+
+  const openTab = (id) => {
+    setTab(id);
+    if (id === 'mobile') setSort('price');
+  };
 
   const sortOptions = isMobile ? SORTS.slice(0, 1) : SORTS;
 
@@ -250,15 +296,19 @@ const App = () => {
                   role="tab"
                   aria-selected={tab === t.id}
                   className={tab === t.id ? 'tab active' : 'tab'}
-                  onClick={() => {
-                    setTab(t.id);
-                    if (t.id === 'mobile') setSort('price');
-                  }}
+                  onClick={() => openTab(t.id)}
                 >
                   {t.label}
                 </button>
               ))}
             </div>
+
+            {(tab === 'fibre' || tab === 'fibrePro') && (
+              <div className="segment" role="group" aria-label="Type de fibre">
+                <button aria-pressed={tab === 'fibre'} onClick={() => openTab('fibre')}>Particuliers</button>
+                <button aria-pressed={tab === 'fibrePro'} onClick={() => openTab('fibrePro')}>Pro</button>
+              </div>
+            )}
 
             <div className="filters">
               <div className="chips" role="group" aria-label="Opérateur">
@@ -374,6 +424,22 @@ const App = () => {
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>
+
+      <nav className="bottom-nav" aria-label="Menu principal">
+        {BOTTOM_NAV.map((n) => (
+          <button
+            key={n.id}
+            aria-current={n.tabs.includes(tab) ? 'page' : undefined}
+            onClick={() => {
+              if (!n.tabs.includes(tab)) openTab(n.id);
+              window.scrollTo(0, 0);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">{n.icon}</svg>
+            {n.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 };

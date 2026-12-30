@@ -28,18 +28,18 @@ export const operators = {
 export const offers = {
     fibre: [
       // VINI FIBRE
-      { operator: 'vini', name: 'Vinibox POP', download: '30', upload: '10', price: 6100, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box'] },
-      { operator: 'vini', name: 'Vinibox POP + TV', internetPrice: 6100, download: '30', upload: '10', price: 8600, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', 'CANAL+ inclus'] },
-      { operator: 'vini', name: 'Vinibox UP', download: '200', upload: '75', price: 9000, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'Appels illimités entre box'] },
-      { operator: 'vini', name: 'Vinibox UP + TV', internetPrice: 9000, download: '200', upload: '75', price: 9900, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'CANAL+ inclus'] },
-      { operator: 'vini', name: 'Vinibox JET', download: '300', upload: '100', price: 12900, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'Appels illimités entre box'] },
-      { operator: 'vini', name: 'Vinibox JET + TV', internetPrice: 12900, download: '300', upload: '100', price: 13800, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'CANAL+ inclus'] },
+      { operator: 'vini', name: 'Vinibox POP', engagement: { min: 12, label: '12 mois' }, download: '30', upload: '10', price: 6100, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox POP + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 6100, download: '30', upload: '10', price: 8600, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', 'CANAL+ inclus', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox UP', engagement: { min: 12, label: '12 mois' }, download: '200', upload: '75', price: 9000, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox UP + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 9000, download: '200', upload: '75', price: 9900, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'CANAL+ inclus', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox JET', engagement: { min: 12, label: '12 mois' }, download: '300', upload: '100', price: 12900, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox JET + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 12900, download: '300', upload: '100', price: 13800, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'CANAL+ inclus', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
       // ORA FIBRE
-      { operator: 'ora', name: 'Ora Fibre Essentiel', download: '10', upload: '10', price: 5990, data: 'Illimité', features: ['Illimité 24h/24'] },
+      { operator: 'ora', name: 'Ora Fibre Essentiel', download: '10', upload: '10', price: 5990, data: 'Illimité', features: ['Illimité 24h/24', '+ ligne ONATi 3 534 F/mois'] },
       { operator: 'ora', name: 'Ora Fibre Power', discontinued: 'N\'apparaît plus sur ora.pf depuis novembre 2026. Vérifiez sa disponibilité auprès d\'Ora.', download: '50', upload: '10', price: 6990, data: 'Illimité', features: ['Modem Wi-Fi 6', 'Aide raccordement 50 000 F'] },
-      { operator: 'ora', name: 'Ora Fibre Max', download: '200', upload: '100', price: 9990, data: 'Illimité', features: ['Modem Wi-Fi 6', 'Ultra rapide', 'Aide raccordement 50 000 F'] },
+      { operator: 'ora', name: 'Ora Fibre Max', download: '200', upload: '100', price: 9990, data: 'Illimité', features: ['Modem Wi-Fi 6', 'Ultra rapide', 'Aide raccordement 50 000 F', '+ ligne ONATi 3 534 F/mois'] },
       // VODAFONE FIBRE
-      { operator: 'vodafone', name: 'VodaFibre', download: '100', upload: '50', price: 9900, data: 'Illimité', features: ['Secours 4G inclus', 'Installation simplifiée'] },
+      { operator: 'vodafone', name: 'VodaFibre', engagement: { min: 12, label: '12 mois' }, download: '100', upload: '50', price: 9900, data: 'Illimité', features: ['Secours 4G inclus', 'Installation simplifiée', '+ ligne ONATi 3 565 F/mois', 'Frais d\'activation 5 534 F'] },
     ],
     box4g: [
       // ORA BOX
@@ -62,24 +62,24 @@ export const offers = {
       // VINI MOBILE
       { operator: 'vini', name: 'Vini Iti', engagement: { min: 0, label: 'Sans, 12 ou 24 mois' }, download: '4G', upload: '-', price: 450, data: '100 Mo', features: ['1h appels', 'SMS illimités', '+10 Go bonus jeune', 'Disponible en eSIM'] },
       { operator: 'vini', name: 'Vini Nui 5 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois' }, download: '4G', upload: '-', price: 1200, data: '5 Go', features: ['2h appels', 'Appels illimités vers les fixes', 'SMS illimités', '+10 Go bonus jeune', 'Disponible en eSIM'] },
-      { operator: 'vini', name: 'Vini Nui 20 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois' }, download: '4G', upload: '-', price: 2700, data: '20 Go', features: ['Appels illimités', 'SMS illimités', '+10 Go bonus jeune', 'Disponible en eSIM'] },
+      { operator: 'vini', name: 'Vini Nui 20 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois' }, download: '4G/5G', upload: '-', price: 2700, data: '20 Go', features: ['Appels illimités', 'SMS illimités', '+10 Go bonus jeune', 'Disponible en eSIM'] },
       { operator: 'vini', name: 'Vini Reva 80 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois (avantages avec 24 mois)' }, download: '5G', upload: '-', price: 4900, data: '80 Go', features: ['Appels illimités', '6h international', 'eSIM offerte 24 mois', 'Jusqu\'à 17 000 F de remise sur un téléphone'] },
       { operator: 'vini', name: 'Vini Reva 150 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois (avantages avec 24 mois)' }, download: '5G', upload: '-', price: 7900, data: '150 Go', features: ['Appels illimités', '12h international', 'eSIM offerte 24 mois', 'Jusqu\'à 30 000 F de remise sur un téléphone'] },
       { operator: 'vini', name: 'Vini Reva 250 Go', engagement: { min: 0, label: 'Sans, 12 ou 24 mois (avantages avec 24 mois)' }, download: '5G', upload: '-', price: 9900, data: '250 Go', features: ['Appels illimités', 'International illimité', 'eSIM offerte 24 mois', 'Jusqu\'à 35 000 F de remise sur un téléphone'] },
       // ORA MOBILE
       { operator: 'ora', name: 'Ora Access', engagement: { min: 0, label: 'Sans engagement' }, download: '4G', upload: '-', price: 995, data: '20 Go', features: ['2h appels locaux', 'SMS illimités', 'Disponible en eSIM'] },
-      { operator: 'ora', name: 'Ora Like 5G', download: '5G', upload: '-', price: 1995, data: '50 Go', features: ['Appels illimités', '2h international', 'SMS illimités', 'Disponible en eSIM'] },
-      { operator: 'ora', name: 'Ora Enjoy 5G', download: '5G', upload: '-', price: 2995, data: '80 Go', features: ['Appels illimités', '10h international', 'SMS illimités', 'Disponible en eSIM'] },
-      { operator: 'ora', name: 'Ora Smart 5G', download: '5G', upload: '-', price: 4995, data: '120 Go', features: ['Appels illimités', 'International illimité', '2 Go roaming', 'Disponible en eSIM'] },
+      { operator: 'ora', name: 'Ora Like 5G', engagement: { min: 0, label: 'Sans engagement' }, download: '5G', upload: '-', price: 1995, data: '50 Go', features: ['Appels illimités', '2h international', 'SMS illimités', 'Disponible en eSIM'] },
+      { operator: 'ora', name: 'Ora Enjoy 5G', engagement: { min: 0, label: 'Sans engagement' }, download: '5G', upload: '-', price: 2995, data: '80 Go', features: ['Appels illimités', '10h international', 'SMS illimités', 'Disponible en eSIM'] },
+      { operator: 'ora', name: 'Ora Smart 5G', engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '5G', upload: '-', price: 4995, data: '120 Go', features: ['Appels illimités', 'International illimité', '2 Go roaming', 'Disponible en eSIM', 'Avec engagement 24 mois : 200 Go, puis 512 Kb/s'] },
       // VODAFONE MOBILE
-      { operator: 'vodafone', name: 'Smile x2 Base', download: '4G', upload: '-', price: 500, data: '12 Go', features: ['2h appels', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM'] },
+      { operator: 'vodafone', name: 'Smile x2 Base', engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '4G', upload: '-', price: 500, data: '12 Go', features: ['2h appels internationaux', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM', '450 F/mois avec engagement 24 mois'] },
       { operator: 'vodafone', name: 'Smile x2 25 Go', download: '4G', upload: '-', price: 2200, data: '25 Go', features: ['8h appels', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM'] },
-      { operator: 'vodafone', name: 'Prestige x2', download: '5G', upload: '-', price: 4900, data: '120 Go', features: ['Appels illimités', 'International illimité', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM'] },
+      { operator: 'vodafone', name: 'Prestige x2', engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '5G', upload: '-', price: 4900, data: '120 Go', features: ['Appels illimités', 'International illimité', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM', '4 300 F/mois avec engagement 24 mois'] },
     ],
     fibrePro: [
       // VINI PRO
-      { operator: 'vini', name: 'Vinibox PRO', download: '400', upload: '150', price: 13000, data: 'Illimité', features: ['2h appels internationaux', 'Appels Vinibox illimités', 'Appels fixes PF illimités', 'Option adresse IP fixe', 'Secours 4G automatique', 'Prix HT'] },
-      { operator: 'vini', name: 'Vinibox PRO OPTIMAL', download: '800', upload: '200', price: 25000, data: 'Illimité', features: ['3h appels internationaux', 'Appels Vinibox illimités', 'Appels fixes PF illimités', 'Option adresse IP fixe', 'Secours 4G automatique', 'Prix HT'] },
+      { operator: 'vini', name: 'Vinibox PRO', engagement: { min: 12, label: '12 mois' }, download: '400', upload: '150', price: 13000, data: 'Illimité', features: ['2h appels internationaux', 'Appels Vinibox illimités', 'Appels fixes PF illimités', 'Option adresse IP fixe', 'Secours 4G automatique', 'Prix HT'] },
+      { operator: 'vini', name: 'Vinibox PRO OPTIMAL', engagement: { min: 12, label: '12 mois' }, download: '800', upload: '200', price: 25000, data: 'Illimité', features: ['3h appels internationaux', 'Appels Vinibox illimités', 'Appels fixes PF illimités', 'Option adresse IP fixe', 'Secours 4G automatique', 'Prix HT'] },
       // ORA BUSINESS
       { operator: 'ora', name: 'Ora Pro Fibre Select', engagement: { min: 24, label: '24 mois' }, download: '400', upload: '300', price: 15000, data: 'Illimité', features: ['Contact dédié', 'SAV priorisé', '+ ligne ONATi 3 127 F HT/mois', 'Frais d\'accès 30 000 F HT', 'IP fixe en option (3 097 F HT/mois)', 'Secours automatique illimité 30/10 Mb/s (frais d\'accès en sus)', 'Prix HT (+13 % TVA)'] },
       { operator: 'ora', name: 'Ora Pro Fibre Signature', engagement: { min: 24, label: '24 mois' }, download: '600', upload: '600', price: 20000, data: 'Illimité', features: ['Contact dédié', 'SAV priorisé', '+ ligne ONATi 3 127 F HT/mois', 'Frais d\'accès 30 000 F HT', 'IP fixe en option (3 097 F HT/mois)', 'Secours automatique illimité 30/10 Mb/s (frais d\'accès en sus)', 'Prix HT (+13 % TVA)'] },

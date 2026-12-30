@@ -334,7 +334,8 @@ button, select, input { font: inherit; color: inherit; }
 
 /* Offres : le détail est toujours visible sur ordinateur, repliable sur téléphone */
 .offer-more { display: flex; flex-direction: column; flex: 1; }
-.offer-line, .offer-toggle, .segment, .bottom-nav { display: none; }
+.offer-line, .offer-toggle, .segment, .bottom-nav, .filters-toggle, .filters-panel { display: none; }
+.sort-options { display: contents; }
 .tv-line { color: var(--texte-2); font-size: 0.88rem; margin-top: 6px; }
 
 @media (max-width: 760px) {
@@ -371,6 +372,24 @@ button, select, input { font: inherit; color: inherit; }
   .bottom-nav button[aria-current] { color: var(--blanc); border-top-color: var(--blanc); }
   .bottom-nav button:focus-visible { outline-offset: -4px; }
   .bottom-nav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Tri et filtres repliés derrière un bouton */
+  .sort-options { display: none; }
+  .controls { padding-bottom: 4px; }
+  .list-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 8px; }
+  .list-bar .count { margin: 0; }
+  .filters-toggle {
+    flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0;
+    background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+  }
+  .filters-toggle svg { width: 11px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .filters-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .filters-panel {
+    display: grid; gap: 4px; margin-bottom: 12px; padding: 10px 15px;
+    border: 1px solid var(--trait-fort); border-radius: 16px; background: var(--panneau);
+  }
+  .filters-panel label { min-height: 44px; display: flex; justify-content: space-between; }
+  .filters-panel .switch { flex-direction: row-reverse; }
 
   /* Carte d'offre compacte */
   .grid { gap: 10px; }

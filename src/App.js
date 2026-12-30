@@ -209,6 +209,7 @@ const App = () => {
   const [sort, setSort] = useState('price');
   const [reva, setReva] = useState(false);
   const [noCommit, setNoCommit] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false); // panneau « Trier et filtrer » sur téléphone
   const [mapChoice, setMapChoice] = useState(undefined); // choix manuel dans l'onglet Antennes (null = tous)
   const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
 
@@ -267,6 +268,33 @@ const App = () => {
   };
 
   const sortOptions = isMobile ? SORTS.slice(0, 1) : SORTS;
+  const activeCount = [sort !== 'price', noCommit, revaOn].filter(Boolean).length;
+
+  // Affichés dans la barre du haut sur ordinateur, derrière « Trier et filtrer » sur téléphone
+  const sortControls = (
+    <>
+      <label className="sort">
+        <span>Trier par</span>
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          {sortOptions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+        </select>
+      </label>
+
+      <label className="switch">
+        <input type="checkbox" checked={noCommit} onChange={(e) => setNoCommit(e.target.checked)} />
+        <span className="switch-ui" aria-hidden="true" />
+        <span>Sans engagement possible</span>
+      </label>
+
+      {revaAvailable && (
+        <label className="switch">
+          <input type="checkbox" checked={reva} onChange={(e) => setReva(e.target.checked)} />
+          <span className="switch-ui" aria-hidden="true" />
+          <span>J&apos;ai un forfait Vini Reva</span>
+        </label>
+      )}
+    </>
+  );
 
   return (
     <div className="page">
@@ -331,26 +359,7 @@ const App = () => {
                 ))}
               </div>
 
-              {!isMap && <label className="sort">
-                <span>Trier par</span>
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  {sortOptions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                </select>
-              </label>}
-
-              {!isMap && <label className="switch">
-                <input type="checkbox" checked={noCommit} onChange={(e) => setNoCommit(e.target.checked)} />
-                <span className="switch-ui" aria-hidden="true" />
-                <span>Sans engagement possible</span>
-              </label>}
-
-              {revaAvailable && (
-                <label className="switch">
-                  <input type="checkbox" checked={reva} onChange={(e) => setReva(e.target.checked)} />
-                  <span className="switch-ui" aria-hidden="true" />
-                  <span>J'ai un forfait Vini Reva</span>
-                </label>
-              )}
+              {!isMap && <div className="sort-options">{sortControls}</div>}
             </div>
           </div>
 
@@ -365,6 +374,7 @@ const App = () => {
               <Antennes operator={mapOperator} />
             </Suspense>
           ) : (<>
+          <div className="list-bar">
           <p className="count">
             {list.sorted.length} offre{list.sorted.length > 1 ? 's' : ''}
             {operator ? ` chez ${operators[operator].name}` : ''}
@@ -372,6 +382,12 @@ const App = () => {
             {list.hiddenUnknown > 0 &&
               `. ${list.hiddenUnknown} offre${list.hiddenUnknown > 1 ? 's' : ''} masquée${list.hiddenUnknown > 1 ? 's' : ''} faute d'information sur l'engagement`}
           </p>
+          <button className="filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+            Trier et filtrer{activeCount > 0 && ` (${activeCount})`}
+            <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" /></svg>
+          </button>
+          </div>
+          {filtersOpen && <div className="filters-panel">{sortControls}</div>}
 
           <div className="grid">
             {list.sorted.map((o) => (

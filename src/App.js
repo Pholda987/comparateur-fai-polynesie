@@ -65,7 +65,7 @@ const ratioPrice = (o, reva) => (reva && o.reva ? o.reva.price : o.internetPrice
 
 const fmt = (n) => n.toLocaleString('fr-FR').replace(/ /g, ' ');
 
-// Parité fixe du franc Pacifique : 1 000 F = 8,38 €
+// Parité fixe du franc Pacifique : 1 000 F = 8,38 €, soit 1 € = 119,33 F
 const EURO = 0.00838;
 const CURRENCY_KEY = 'devise';
 const inFrancs = (n) => `${fmt(Math.round(n))} F`;
@@ -429,7 +429,7 @@ const App = () => {
           </button>
           </div>
           {filtersOpen && <div className="filters-panel">{sortControls}</div>}
-          {euro && <p className="rate-note">Convertis au taux fixe de 8,38 € pour 1 000 F. Les opérateurs facturent en francs Pacifique.</p>}
+          {euro && <p className="rate-note">Convertis au taux fixe : 1 € = 119,33 F. Les opérateurs facturent en francs Pacifique.</p>}
 
           <div className="grid">
             {list.sorted.map((o) => (

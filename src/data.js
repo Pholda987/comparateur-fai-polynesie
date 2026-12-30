@@ -28,18 +28,18 @@ export const operators = {
 export const offers = {
     fibre: [
       // VINI FIBRE
-      { operator: 'vini', name: 'Vinibox POP', engagement: { min: 12, label: '12 mois' }, download: '30', upload: '10', price: 6100, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox POP', engagement: { min: 12, label: '12 mois' }, download: '30', upload: '10', price: 6100, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', '+ ligne fixe ONATi 3 534 F/mois', 'Frais d\'accès 11 300 F'] },
       { operator: 'vini', name: 'Vinibox POP + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 6100, download: '30', upload: '10', price: 8600, data: 'Illimité', features: ['ViniSPOT 1h', 'Appels illimités entre box', 'CANAL+ inclus'] },
-      { operator: 'vini', name: 'Vinibox UP', engagement: { min: 12, label: '12 mois' }, download: '200', upload: '75', price: 9000, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox UP', engagement: { min: 12, label: '12 mois' }, download: '200', upload: '75', price: 9000, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'Appels illimités entre box', '+ ligne fixe ONATi 3 534 F/mois', 'Frais d\'accès 11 300 F'] },
       { operator: 'vini', name: 'Vinibox UP + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 9000, download: '200', upload: '75', price: 9900, data: 'Illimité', features: ['ViniSPOT 1h', '2h appels internationaux', 'CANAL+ inclus'] },
-      { operator: 'vini', name: 'Vinibox JET', engagement: { min: 12, label: '12 mois' }, download: '300', upload: '100', price: 12900, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'Appels illimités entre box', '+ abonnement ligne fixe obligatoire', 'Frais d\'accès 11 300 F'] },
+      { operator: 'vini', name: 'Vinibox JET', engagement: { min: 12, label: '12 mois' }, download: '300', upload: '100', price: 12900, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'Appels illimités entre box', '+ ligne fixe ONATi 3 534 F/mois', 'Frais d\'accès 11 300 F'] },
       { operator: 'vini', name: 'Vinibox JET + TV', engagement: { min: 12, label: '12 mois' }, internetPrice: 12900, download: '300', upload: '100', price: 13800, data: 'Illimité', features: ['ViniSPOT 1h', '3h appels internationaux', 'CANAL+ inclus'] },
       // ORA FIBRE
       { operator: 'ora', name: 'Ora Fibre Essentiel', download: '10', upload: '10', price: 5990, data: 'Illimité', features: ['Illimité 24h/24', '+ ligne ONATi 3 534 F/mois'] },
       { operator: 'ora', name: 'Ora Fibre Power', discontinued: 'N\'apparaît plus sur ora.pf depuis novembre 2026. Vérifiez sa disponibilité auprès d\'Ora.', download: '50', upload: '10', price: 6990, data: 'Illimité', features: ['Modem Wi-Fi 6', 'Aide raccordement 50 000 F'] },
       { operator: 'ora', name: 'Ora Fibre Max', download: '200', upload: '100', price: 9990, data: 'Illimité', features: ['Modem Wi-Fi 6', 'Ultra rapide', 'Aide raccordement 50 000 F', '+ ligne ONATi 3 534 F/mois'] },
       // VODAFONE FIBRE
-      { operator: 'vodafone', name: 'VodaFibre', engagement: { min: 12, label: '12 mois' }, download: '100', upload: '50', price: 9900, data: 'Illimité', features: ['Secours 4G inclus', 'Installation simplifiée', '+ ligne ONATi 3 565 F/mois', 'Frais d\'activation 5 534 F'] },
+      { operator: 'vodafone', name: 'VodaFibre', engagement: { min: 12, label: '12 mois' }, download: '100', upload: '50', price: 9900, data: 'Illimité', features: ['Secours 4G inclus', 'Installation simplifiée', '+ ligne ONATi 3 534 F/mois', 'Frais d\'activation 5 485 F'] },
     ],
     box4g: [
       // ORA BOX

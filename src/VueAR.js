@@ -270,7 +270,7 @@ const VueAR = ({ nearest, operator, shownOps, techs, fmtKm, start, onOpen, onClo
             <span ref={part(id, 'stem')} className="ar-stem" />
             <button
               ref={part(id, 'drawing')}
-              className="ar-drawing dessin-clair"
+              className="ar-drawing"
               style={{ height: t.size }}
               tabIndex={-1}
               aria-hidden="true"

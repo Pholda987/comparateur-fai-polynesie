@@ -334,22 +334,21 @@ button, select, input { font: inherit; color: inherit; }
 .live-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--bleu-vif); box-shadow: 0 0 0 3px rgba(58, 107, 224, .3); }
 
 /* Dessins des supports d'antennes */
-.dessin-clair { --dessin: #ffffff; --lisere: #02031a; }
-.dessin-fonce { --dessin: #0e2c86; --lisere: #ffffff; }
-.support-pin { width: 0; height: 0; cursor: pointer; --h: 21px; }
-.support-pin svg { position: absolute; left: 0; bottom: 0; height: var(--h); width: calc(var(--h) * 64 / 120); transform: translateX(-50%); pointer-events: bounding-box; }
-[data-taille='moyenne'] .support-pin { --h: 38px; }
-[data-taille='grande'] .support-pin { --h: 54px; }
-.support-pin.active, [data-taille] .support-pin.active { --h: 52px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
-[data-taille='grande'] .support-pin.active { --h: 74px; }
+.support-pin { width: 0; height: 0; cursor: pointer; --h: 25px; }
+.support-pin svg { position: absolute; left: 0; bottom: 0; height: var(--h); width: calc(var(--h) * 48 / 60); transform: translateX(-50%); overflow: visible; filter: drop-shadow(0 1px 3px rgba(2, 3, 26, .4)); }
+[data-taille='moyenne'] .support-pin { --h: 36px; }
+[data-taille='grande'] .support-pin { --h: 46px; }
+.support-pin.active, [data-taille] .support-pin.active { --h: 50px; }
+.support-pin.active svg { filter: drop-shadow(0 0 7px var(--bleu-vif)); }
+[data-taille='grande'] .support-pin.active { --h: 62px; }
 
 /* Antennes en réalité augmentée */
 .ar { position: fixed; inset: 0; z-index: 2000; background: #000; overflow: hidden; color: var(--blanc); touch-action: none; user-select: none; -webkit-user-select: none; }
 .ar-video, .ar-drag { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ar-video { object-fit: cover; }
 .ar-drawing, .ar-label, .ar-stem { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; transform-origin: 0 0; }
-.ar-drawing { padding: 0; border: 0; background: none; aspect-ratio: 64 / 120; cursor: pointer; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .55)); }
-.ar-drawing svg { display: block; width: 100%; height: 100%; }
+.ar-drawing { padding: 0; border: 0; background: none; aspect-ratio: 64 / 120; cursor: pointer; filter: drop-shadow(0 0 7px rgba(58, 107, 224, .85)); }
+.ar-drawing svg { display: block; overflow: visible; width: 100%; height: 100%; }
 .ar-stem { width: 2px; height: 1px; background: rgba(255, 255, 255, .8); }
 .ar-label {
   display: grid; width: max-content; max-width: 190px; text-align: left; cursor: pointer; font-size: 0.8rem; line-height: 1.35;

@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { operators } from './data';
 import { bearing, compassName, arcPoints, covers, sectorArcs, siteAzimuths } from './geo';
-import { supportSvg } from './supports';
+import { pinSvg } from './supports';
 
 // Vue caméra chargée seulement à son ouverture
 const VueAR = lazy(() => import('./VueAR'));
@@ -188,7 +188,7 @@ const Antennes = ({ operator }) => {
     markers.current = {};
     sites.forEach((site) => {
       markers.current[site.id] = L.marker([site.lat, site.lon], {
-        icon: L.divIcon({ className: 'support-pin dessin-fonce', html: supportSvg(site, operator), iconSize: null, popupAnchor: [0, -24] }),
+        icon: L.divIcon({ className: 'support-pin', html: pinSvg(site, operator), iconSize: null, popupAnchor: [0, -46] }),
         keyboard: false, bubblingMouseEvents: false,
       })
         .bindPopup(popupContent(site))
@@ -457,7 +457,7 @@ const Antennes = ({ operator }) => {
         </div>
       </div>
 
-      <p className="antennes-source">Les dessins suivent le type de support déclaré à l&apos;ANFR (pylône, mât, immeuble…). Les panneaux ont la couleur de chaque opérateur.</p>
+      <p className="antennes-source">Les dessins suivent le type de support déclaré à l&apos;ANFR (pylône, mât, immeuble…). Les pastilles de couleur indiquent les opérateurs.</p>
       {(nearby.length > 0 || selectedSite) && (
         <p className="antennes-source">
           Sur la carte, les traits relient votre position aux antennes proches et les éventails montrent les directions

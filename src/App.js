@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState } from 'react';
 import { operators, offers as allOffers } from './data';
 
 // Carte chargée seulement à l'ouverture de l'onglet
@@ -65,6 +65,21 @@ const ratioPrice = (o, reva) => (reva && o.reva ? o.reva.price : o.internetPrice
 
 const fmt = (n) => n.toLocaleString('fr-FR').replace(/ /g, ' ');
 
+// Parité fixe du franc Pacifique : 1 000 F = 8,38 €
+const EURO = 0.00838;
+const CURRENCY_KEY = 'devise';
+const inFrancs = (n) => `${fmt(Math.round(n))} F`;
+const inEuros = (n) => `${(n * EURO).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+// Montants écrits dans les textes des offres : « 3 534 F/mois », « −2 000 F par mois »
+const TEXT_AMOUNT = /(\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d+) F(?![\wÀ-ÿ])/g;
+const textInEuros = (text) => text.replace(TEXT_AMOUNT, (_, n) => inEuros(Number(n.replace(/\D/g, ''))));
+
+const Currency = createContext(false); // true = prix en euros
+const useMoney = () => {
+  const euro = useContext(Currency);
+  return { money: euro ? inEuros : inFrancs, text: euro ? textInEuros : (t) => t };
+};
+
 const barWidth = (v) => {
   const n = num(v);
   if (!n) return 0;
@@ -107,6 +122,7 @@ const EngagementSpec = ({ offer }) => (
 );
 
 const OfferCard = ({ offer, tab, reva, best }) => {
+  const { money, text } = useMoney();
   const [open, setOpen] = useState(false); // sur téléphone, le détail est replié
   const op = operators[offer.operator];
   const isMobile = tab === 'mobile';
@@ -116,7 +132,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
   const price = revaActive ? offer.reva.price : offer.price;
   const data = revaActive && offer.reva.data ? offer.reva.data : offer.data;
   const down = num(offer.download);
-  const ratio = !isMobile && down ? Math.round(ratioPrice(offer, revaActive) / down) : null;
+  const ratio = !isMobile && down ? ratioPrice(offer, revaActive) / down : null;
 
   return (
     <article className={`offer${offer.discontinued ? ' offer-retired' : ''}${open ? ' open' : ''}`} style={{ '--op': op.color }}>
@@ -138,22 +154,22 @@ const OfferCard = ({ offer, tab, reva, best }) => {
 
       <div className="price-row">
         <p className="price">
-          {fmt(price)}
-          <span className="unit"> F/mois</span>
+          {money(price).slice(0, -2)}
+          <span className="unit"> {money(price).slice(-1)}/mois</span>
         </p>
         {revaActive && offer.reva.price !== offer.price && (
-          <p className="old-price">au lieu de {fmt(offer.price)} F</p>
+          <p className="old-price">au lieu de {money(offer.price)}</p>
         )}
       </div>
-      {isPro && <p className="ttc-note">soit {fmt(Math.round(price * (1 + TVA)))} F TTC (TVA 13 %)</p>}
-      {revaActive && <p className="reva-note">Avec Vini Reva : {offer.reva.note}</p>}
+      {isPro && <p className="ttc-note">soit {money(price * (1 + TVA))} TTC (TVA 13 %)</p>}
+      {revaActive && <p className="reva-note">Avec Vini Reva : {text(offer.reva.note)}</p>}
       {offer.discontinued && <p className="retired-note">{offer.discontinued}</p>}
 
       <p className="offer-line">
         {isMobile ? `${offer.download}, ${data}` : !down ? `Débit non précisé   ${data}` : `↓ ${offer.download} Mb/s   ↑ ${offer.upload} Mb/s   ${data}`}
       </p>
       {offer.tv && (
-        <p className="tv-line">Avec CANAL+ : {fmt(offer.tv.price)} F/mois (+ {fmt(offer.tv.price - offer.price)} F)</p>
+        <p className="tv-line">Avec CANAL+ : {money(offer.tv.price)}/mois (+ {money(offer.tv.price - offer.price)})</p>
       )}
       <button
         className="offer-toggle"
@@ -193,22 +209,35 @@ const OfferCard = ({ offer, tab, reva, best }) => {
           <dl className="specs">
             {!down && <div><dt>Débit</dt><dd className="unknown">Non précisé par {op.name}</dd></div>}
             <div><dt>Data</dt><dd>{data}</dd></div>
-            {ratio !== null && <div><dt>{offer.internetPrice ? 'Prix par Mb/s, hors TV' : 'Prix par Mb/s'}</dt><dd>{fmt(ratio)} F</dd></div>}
+            {ratio !== null && <div><dt>{offer.internetPrice ? 'Prix par Mb/s, hors TV' : 'Prix par Mb/s'}</dt><dd>{money(ratio)}</dd></div>}
             <EngagementSpec offer={offer} />
           </dl>
         </>
       )}
 
       <ul className="features">
-        {offer.features.map((f) => <li key={f}>{f}</li>)}
-        {offer.tv && <li>Version avec TV : {offer.tv.features.join(', ')}</li>}
+        {offer.features.map((f) => <li key={f}>{text(f)}</li>)}
+        {offer.tv && <li>Version avec TV : {text(offer.tv.features.join(', '))}</li>}
       </ul>
       </div>
     </article>
   );
 };
 
+const CurrencySwitch = ({ euro, onChange }) => (
+  <div className="currency" role="group" aria-label="Devise des prix">
+    <button aria-pressed={!euro} aria-label="Prix en francs Pacifique" onClick={() => onChange(false)}>F</button>
+    <button aria-pressed={euro} aria-label="Prix en euros" onClick={() => onChange(true)}>€</button>
+  </div>
+);
+
+// Le choix est gardé d'une visite à l'autre, quand le navigateur le permet
+const savedEuro = () => {
+  try { return window.localStorage.getItem(CURRENCY_KEY) === 'EUR'; } catch (e) { return false; }
+};
+
 const App = () => {
+  const [euro, setEuro] = useState(savedEuro);
   const [tab, setTab] = useState(SHARED ? 'antennes' : 'fibre');
   const [operator, setOperator] = useState(null);
   const [sort, setSort] = useState('price');
@@ -267,6 +296,11 @@ const App = () => {
     return { sorted, bestName, hiddenUnknown };
   }, [tab, operator, sort, revaOn, isMobile, noCommit]);
 
+  const pickCurrency = (value) => {
+    setEuro(value);
+    try { window.localStorage.setItem(CURRENCY_KEY, value ? 'EUR' : 'XPF'); } catch (e) { /* choix gardé pour cette visite */ }
+  };
+
   const openTab = (id) => {
     setTab(id);
     if (id === 'mobile') setSort('price');
@@ -302,6 +336,7 @@ const App = () => {
   );
 
   return (
+    <Currency.Provider value={euro}>
     <div className="page">
       <header className="hero">
         <div className="arc" aria-hidden="true" />
@@ -387,12 +422,14 @@ const App = () => {
             {list.hiddenUnknown > 0 &&
               `. ${list.hiddenUnknown} offre${list.hiddenUnknown > 1 ? 's' : ''} masquée${list.hiddenUnknown > 1 ? 's' : ''} faute d'information sur l'engagement`}
           </p>
+          <CurrencySwitch euro={euro} onChange={pickCurrency} />
           <button className="filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
             Trier et filtrer{activeCount > 0 && ` (${activeCount})`}
             <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" /></svg>
           </button>
           </div>
           {filtersOpen && <div className="filters-panel">{sortControls}</div>}
+          {euro && <p className="rate-note">Convertis au taux fixe de 8,38 € pour 1 000 F. Les opérateurs facturent en francs Pacifique.</p>}
 
           <div className="grid">
             {list.sorted.map((o) => (
@@ -422,7 +459,7 @@ const App = () => {
                       <dt>{f.label}</dt>
                       <dd>
                         {f.count} offre{f.count > 1 ? 's' : ''}
-                        <span className="facts-min">dès {fmt(f.min)} F{f.ht ? ' HT' : ''}</span>
+                        <span className="facts-min">dès {(euro ? inEuros : inFrancs)(f.min)}{f.ht ? ' HT' : ''}</span>
                       </dd>
                     </div>
                   ))}
@@ -464,6 +501,7 @@ const App = () => {
         ))}
       </nav>
     </div>
+    </Currency.Provider>
   );
 };
 

@@ -341,6 +341,16 @@ button, select, input { font: inherit; color: inherit; }
 .share-url { width: 200px; background: var(--nuit-2); border: 1px solid var(--trait-fort); border-radius: 8px; padding: 6px 8px; font-size: 0.8rem; }
 @media (min-width: 761px) { .antennes { scroll-margin-top: 150px; } }
 
+/* Devise des prix : francs Pacifique ou euros */
+.list-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 8px; }
+.currency { flex: none; display: inline-flex; border: 1px solid var(--trait-fort); border-radius: 999px; padding: 3px; }
+.currency button {
+  min-width: 40px; min-height: 36px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--texte-3); font-weight: 700; font-size: 0.92rem;
+}
+.currency button[aria-pressed='true'] { background: var(--blanc); color: var(--nuit); }
+.rate-note { color: var(--texte-3); font-size: 0.86rem; margin-bottom: 12px; }
+
 /* Offres : le détail est toujours visible sur ordinateur, repliable sur téléphone */
 .offer-more { display: flex; flex-direction: column; flex: 1; }
 .offer-line, .offer-toggle, .segment, .bottom-nav, .filters-toggle, .filters-panel { display: none; }

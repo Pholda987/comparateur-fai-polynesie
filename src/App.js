@@ -77,7 +77,7 @@ const OpLogo = ({ op, alt }) => {
 // Chiffres factuels tirés des offres du comparateur (hors offres plus commercialisées)
 const operatorFacts = (id) =>
   TABS.map((t) => {
-    const list = offers[t.id].filter((o) => o.operator === id && !o.discontinued);
+    const list = offers[t.id].filter((o) => o.operator === id && !o.discontinued && !o.student);
     if (!list.length) return null;
     const min = Math.min(...list.map((o) => o.price));
     return { label: t.label, count: list.length, min, ht: t.id === 'fibrePro' };
@@ -124,6 +124,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
           {offer.discontinued && <span className="tag tag-retired">N&apos;est plus commercialisé</span>}
           {best && <span className="tag tag-best">Meilleur prix par Mb/s en illimité</span>}
           {hasTV && <span className="tag">CANAL+</span>}
+          {offer.student && <span className="tag">Étudiants</span>}
           {isPro && <span className="tag">Prix HT</span>}
         </div>
       </header>
@@ -144,7 +145,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
       {offer.discontinued && <p className="retired-note">{offer.discontinued}</p>}
 
       <p className="offer-line">
-        {isMobile ? `${offer.download}, ${data}` : `↓ ${offer.download} Mb/s   ↑ ${offer.upload} Mb/s   ${data}`}
+        {isMobile ? `${offer.download}, ${data}` : !down ? `Débit non précisé   ${data}` : `↓ ${offer.download} Mb/s   ↑ ${offer.upload} Mb/s   ${data}`}
       </p>
       {offer.tv && (
         <p className="tv-line">Avec CANAL+ : {fmt(offer.tv.price)} F/mois (+ {fmt(offer.tv.price - offer.price)} F)</p>
@@ -168,7 +169,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
         </dl>
       ) : (
         <>
-          <div className="meter">
+          {!!down && <div className="meter">
             <div className="meter-row">
               <span className="meter-label">Réception</span>
               <span className="meter-track">
@@ -183,8 +184,9 @@ const OfferCard = ({ offer, tab, reva, best }) => {
               </span>
               <span className="meter-value">{offer.upload} Mb/s</span>
             </div>
-          </div>
+          </div>}
           <dl className="specs">
+            {!down && <div><dt>Débit</dt><dd className="unknown">Non précisé par {op.name}</dd></div>}
             <div><dt>Data</dt><dd>{data}</dd></div>
             {ratio !== null && <div><dt>{offer.internetPrice ? 'Prix par Mb/s, hors TV' : 'Prix par Mb/s'}</dt><dd>{fmt(ratio)} F</dd></div>}
             <EngagementSpec offer={offer} />
@@ -420,7 +422,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora relevées le 05/04/2026.</p>
+        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

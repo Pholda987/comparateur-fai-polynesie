@@ -43,16 +43,19 @@ export const offers = {
     ],
     box4g: [
       // ORA BOX
-      { operator: 'ora', name: 'Ora Box Classik', download: '30', upload: '10', price: 4995, data: '200 Go', features: ['Box 4G+ offerte', 'Illimité 00h-06h'] },
-      { operator: 'ora', name: 'Ora Box Confort', download: '30', upload: '10', price: 6995, data: '400 Go', features: ['Box 4G+ offerte', 'Illimité 00h-06h'] },
-      { operator: 'ora', name: 'Ora Box No Limit Confort', download: '50', upload: '10', price: 8995, data: 'Illimité', features: ['Box 4G+ offerte', '4G/5G'] },
+      { operator: 'ora', name: 'Ora Box Classik', download: '50', upload: '20', price: 4995, data: '200 Go', features: ['Box 4G+ offerte', 'Illimité 00h-06h'] },
+      { operator: 'ora', name: 'Ora Box Confort', download: '50', upload: '20', price: 6995, data: '400 Go', features: ['Box 4G+ offerte', 'Illimité 00h-06h'] },
+      { operator: 'ora', name: 'Ora Box No Limit Confort', download: '50', upload: '20', price: 8995, data: 'Illimité', features: ['Box 4G+ offerte', '4G/5G'] },
       { operator: 'ora', name: 'Ora Box No Limit Intense', download: '200', upload: '100', price: 11995, data: 'Illimité', features: ['Box 4G+ offerte', '5G'] },
+      { operator: 'ora', name: 'Ora Offre étudiante 100 Go', student: true, engagement: { min: 12, label: '12 ou 24 mois' }, download: null, upload: null, price: 3395, data: '100 Go', features: ['Réservée aux étudiants', 'Illimité 00h-06h', 'Hotspot sur batterie et SIM offerts', 'Forfait mobile Access à 600 F/mois au lieu de 995 F', 'En boutique Ora (centre Vaima) et boutique mobile, selon stocks'] },
       // VINI BOX 4G/5G
       { operator: 'vini', name: 'Vinibox 4G/5G 50 Go', engagement: { min: 0, label: 'Avec ou sans engagement' }, download: '20', upload: '10', price: 1500, data: '50 Go', features: ['Débit débridé en option'] },
       { operator: 'vini', name: 'Vinibox 4G/5G 150 Go', engagement: { min: 0, label: 'Avec ou sans engagement' }, reva: { price: 4500, data: '200 Go', note: '+50 Go offerts' }, download: '20', upload: '10', price: 4500, data: '150 Go', features: ['Débit débridé en option'] },
       { operator: 'vini', name: 'Vinibox 4G/5G Illimité', engagement: { min: 0, label: '24 mois, ou 12 mois, ou sans' }, reva: { price: 8900, note: 'Maintien du débit offert' }, download: '50', upload: '20', price: 8900, data: 'Illimité', features: ['Routeur 4G/5G offert', 'Débit débridé et Maintien du débit en option'] },
       { operator: 'vini', name: 'Vinibox 4G/5G MAX illimité', engagement: { min: 0, label: '24 mois, ou 12 mois, ou sans' }, reva: { price: 9900, note: '−2 000 F par mois' }, download: '200', upload: '100', price: 11900, data: 'Illimité', features: ['Routeur 4G/5G offert', 'Débit débridé et Maintien du débit inclus'] },
       // VODAFONE VODASURF
+      { operator: 'vodafone', name: 'Vodasurf Nomad 50 Go', engagement: { min: 12, label: '12 mois' }, download: '50', upload: '10', price: 1900, data: '50 Go', features: ['4G, routeur mobile', 'Mini routeur et SIM offerts', 'Tahiti, Moorea et Bora Bora'] },
+      { operator: 'vodafone', name: 'Vodasurf Nomad 100 Go', engagement: { min: 12, label: '12 mois' }, download: '50', upload: '10', price: 4300, data: '100 Go', features: ['4G, routeur mobile', 'Mini routeur et SIM offerts', 'Tahiti, Moorea et Bora Bora'] },
       { operator: 'vodafone', name: 'Vodasurf Master', download: '50', upload: '10', price: 4900, data: '200 Go', features: ['5G', 'Illimité 00h-06h'] },
       { operator: 'vodafone', name: 'Vodasurf Elite', download: '50', upload: '10', price: 6900, data: '400 Go', features: ['5G', 'Illimité 00h-06h'] },
       { operator: 'vodafone', name: 'Vodasurf Supreme', download: '50', upload: '10', price: 8900, data: 'Illimité', features: ['5G', 'Routeur offert'] },

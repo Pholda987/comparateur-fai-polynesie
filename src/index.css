@@ -367,6 +367,16 @@ html .leaflet-bar a:active { background-color: #cdd8fb; }
 .currency .on { background: var(--blanc); color: var(--nuit); }
 .rate-note { color: var(--texte-3); font-size: 0.86rem; margin-bottom: 12px; }
 
+/* Prépayé : cartes SIM, recharges ou séjour */
+.kinds { display: flex; gap: 22px; border-bottom: 1px solid var(--trait); }
+.kinds button {
+  min-height: 44px; padding: 0 2px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--texte-3); font-weight: 600; font-size: 0.95rem; cursor: pointer; --appui: 5px -10px; --appui-rayon: 999px;
+}
+.kinds button[aria-pressed='true'] { color: var(--blanc); border-bottom-color: var(--blanc); }
+.kind-note { color: var(--texte-3); font-size: 0.9rem; margin-bottom: 14px; }
+.kind-note a { color: var(--blanc); }
+
 /* Offres : le détail est toujours visible sur ordinateur, repliable sur téléphone */
 .offer-more { display: flex; flex-direction: column; flex: 1; }
 .offer-line, .offer-toggle, .segment, .bottom-nav, .filters-toggle, .filters-panel { display: none; }

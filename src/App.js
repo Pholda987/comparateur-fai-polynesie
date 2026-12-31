@@ -1,5 +1,6 @@
 import React, { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState } from 'react';
 import { operators, offers as allOffers } from './data';
+import { KINDS, prepaidOn, tahitiDay } from './prepaye';
 
 // Carte chargée seulement à l'ouverture de l'onglet
 const Antennes = lazy(() => import('./Antennes'));
@@ -11,14 +12,14 @@ const TABS = [
   { id: 'fibrePro', label: 'Fibre PRO' },
 ];
 
-// Onglets affichés : les catégories d'offres, puis la carte des antennes
-const NAV = [...TABS, { id: 'antennes', label: 'Antennes' }];
+// Onglets affichés : les abonnements, le prépayé (sans prix mensuel, voir prepaye.js), puis la carte des antennes
+const NAV = [...TABS.slice(0, 3), { id: 'prepaye', label: 'Prépayé' }, ...TABS.slice(3), { id: 'antennes', label: 'Antennes' }];
 
-// Menu fixe en bas de l'écran sur téléphone : « Fibre PRO » y est un choix dans Fibre
+// Menu fixe en bas de l'écran sur téléphone : « Fibre PRO » y est un choix dans Fibre, « Prépayé » dans Mobile
 const BOTTOM_NAV = [
   { id: 'fibre', label: 'Fibre', tabs: ['fibre', 'fibrePro'], icon: <><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></> },
   { id: 'box4g', label: 'Box 4G/5G', tabs: ['box4g'], icon: <><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 13V6M17 13V6M7 16.5h.01" /></> },
-  { id: 'mobile', label: 'Mobile', tabs: ['mobile'], icon: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></> },
+  { id: 'mobile', label: 'Mobile', tabs: ['mobile', 'prepaye'], icon: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></> },
   { id: 'antennes', label: 'Antennes', tabs: ['antennes'], icon: <path d="M12 10v11M8 21h8M8.5 13a5 5 0 010-7M15.5 13a5 5 0 000-7M5.5 15.5a9 9 0 010-12M18.5 15.5a9 9 0 000-12" /> },
 ];
 
@@ -42,6 +43,11 @@ const SORTS = [
   { id: 'price', label: 'Prix croissant' },
   { id: 'speed', label: 'Débit le plus rapide' },
   { id: 'ratio', label: 'Meilleur prix par Mb/s' },
+];
+
+const PREPAID_SORTS = [
+  { id: 'price', label: 'Prix croissant' },
+  { id: 'perGo', label: 'Meilleur prix par Go' },
 ];
 
 // Pages de connexion officielles, ouvertes dans un nouvel onglet
@@ -224,6 +230,67 @@ const OfferCard = ({ offer, tab, reva, best }) => {
   );
 };
 
+const goText = (go) => (go < 1 ? `${go * 1000} Mo` : `${go} Go`);
+const dayText = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const callsText = (calls) => (calls === 'Illimités' ? 'appels illimités' : `${calls} d'appels`);
+
+// Prépayé : prix payé une fois, durée de validité à la place de l'engagement
+const PrepaidCard = ({ offer }) => {
+  const { money, text } = useMoney();
+  const [open, setOpen] = useState(false);
+  const op = operators[offer.operator];
+  const price = money(offer.price);
+
+  return (
+    <article className={`offer${open ? ' open' : ''}`} style={{ '--op': op.color }}>
+      <header className="offer-head">
+        <span className="op-chip">
+          <OpLogo op={op} alt="" />
+          {op.name}
+        </span>
+        <div className="tags">
+          {offer.netOnly && <span className="tag">Internet seul</span>}
+          {offer.until && <span className="tag tag-best">Jusqu&apos;au {dayText(offer.until)}</span>}
+        </div>
+      </header>
+
+      <h3 className="offer-name">{offer.name}</h3>
+      <div className="price-row">
+        <p className="price">
+          {price.slice(0, -2)}
+          <span className="unit"> {price.slice(-1)}</span>
+        </p>
+      </div>
+
+      <p className="offer-line">
+        {[goText(offer.go), offer.calls && callsText(offer.calls), offer.days && `${offer.days} jours`].filter(Boolean).join(', ')}
+      </p>
+      {offer.usualGo && <p className="tv-line">Promotion : {goText(offer.go)} au lieu de {goText(offer.usualGo)}</p>}
+      <button
+        className="offer-toggle"
+        aria-expanded={open}
+        aria-label={`${open ? 'Réduire' : 'Détails'} : ${offer.name}`}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? 'Réduire' : 'Détails'}
+        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" /></svg>
+      </button>
+
+      <div className="offer-more">
+        <dl className="specs">
+          <div><dt>Internet</dt><dd>{goText(offer.go)}</dd></div>
+          {offer.calls && <div><dt>Appels</dt><dd>{offer.calls}</dd></div>}
+          <div><dt>Crédit valable</dt><dd className={offer.days ? '' : 'unknown'}>{offer.days ? `${offer.days} jours` : 'Non précisé'}</dd></div>
+          <div><dt>Prix par Go</dt><dd>{money(offer.price / offer.go)}</dd></div>
+        </dl>
+        <ul className="features">
+          {offer.features.map((f) => <li key={f}>{text(f)}</li>)}
+        </ul>
+      </div>
+    </article>
+  );
+};
+
 // Un seul bouton : un appui n'importe où passe à l'autre devise
 const CurrencySwitch = ({ euro, onChange }) => (
   <button type="button" className="currency" role="switch" aria-checked={euro} aria-label="Prix en euros" onClick={() => onChange(!euro)}>
@@ -245,11 +312,13 @@ const App = () => {
   const [reva, setReva] = useState(false);
   const [noCommit, setNoCommit] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false); // panneau « Trier et filtrer » sur téléphone
+  const [kind, setKind] = useState('carte'); // cartes SIM, recharges ou séjour, dans Prépayé
   const [mapChoice, setMapChoice] = useState(SHARED ? SHARED_OPERATOR : undefined); // choix manuel dans l'onglet Antennes (null = tous)
   const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
 
   const isMobile = tab === 'mobile';
   const isMap = tab === 'antennes';
+  const isPrepaid = tab === 'prepaye';
   // Le choix manuel passe toujours avant l'opérateur reconnu, qui ne sert que dans l'onglet Antennes
   const mapOperator = mapChoice !== undefined ? mapChoice : operator || detected;
   const shownOperator = isMap ? mapOperator : operator;
@@ -269,7 +338,7 @@ const App = () => {
     return () => { alive = false; };
   }, [isMap]);
 
-  const revaAvailable = !isMap && offers[tab].some((o) => o.reva);
+  const revaAvailable = !isMap && !isPrepaid && offers[tab].some((o) => o.reva);
   const revaOn = reva && revaAvailable;
 
   const list = useMemo(() => {
@@ -297,6 +366,14 @@ const App = () => {
     return { sorted, bestName, hiddenUnknown };
   }, [tab, operator, sort, revaOn, isMobile, noCommit]);
 
+  const prepaidList = useMemo(() => {
+    const score = (o) => (sort === 'perGo' ? o.price / o.go : o.price);
+    return prepaidOn(tahitiDay())
+      .filter((o) => o.kind === kind && (!operator || o.operator === operator))
+      .sort((a, b) => score(a) - score(b) || b.go - a.go);
+  }, [kind, operator, sort]);
+  const shownCount = isPrepaid ? prepaidList.length : list.sorted.length;
+
   const pickCurrency = (value) => {
     setEuro(value);
     try { window.localStorage.setItem(CURRENCY_KEY, value ? 'EUR' : 'XPF'); } catch (e) { /* choix gardé pour cette visite */ }
@@ -304,11 +381,12 @@ const App = () => {
 
   const openTab = (id) => {
     setTab(id);
-    if (id === 'mobile') setSort('price');
+    // Ces onglets n'ont pas tous les mêmes tris
+    if (id === 'mobile' || id === 'prepaye' || isPrepaid) setSort('price');
   };
 
-  const sortOptions = isMobile ? SORTS.slice(0, 1) : SORTS;
-  const activeCount = [sort !== 'price', noCommit, revaOn].filter(Boolean).length;
+  const sortOptions = isPrepaid ? PREPAID_SORTS : isMobile ? SORTS.slice(0, 1) : SORTS;
+  const activeCount = [sort !== 'price', noCommit && !isPrepaid, revaOn].filter(Boolean).length;
 
   // Affichés dans la barre du haut sur ordinateur, derrière « Trier et filtrer » sur téléphone
   const sortControls = (
@@ -320,11 +398,13 @@ const App = () => {
         </select>
       </label>
 
-      <label className="switch">
-        <input type="checkbox" checked={noCommit} onChange={(e) => setNoCommit(e.target.checked)} />
-        <span className="switch-ui" aria-hidden="true" />
-        <span>Sans engagement possible</span>
-      </label>
+      {!isPrepaid && (
+        <label className="switch">
+          <input type="checkbox" checked={noCommit} onChange={(e) => setNoCommit(e.target.checked)} />
+          <span className="switch-ui" aria-hidden="true" />
+          <span>Sans engagement possible</span>
+        </label>
+      )}
 
       {revaAvailable && (
         <label className="switch">
@@ -381,6 +461,21 @@ const App = () => {
               </div>
             )}
 
+            {(isMobile || isPrepaid) && (
+              <div className="segment" role="group" aria-label="Type d'offre mobile">
+                <button aria-pressed={isMobile} onClick={() => openTab('mobile')}>Forfaits</button>
+                <button aria-pressed={isPrepaid} onClick={() => openTab('prepaye')}>Prépayé</button>
+              </div>
+            )}
+
+            {isPrepaid && (
+              <div className="kinds" role="group" aria-label="Type de prépayé">
+                {KINDS.map((k) => (
+                  <button key={k.id} aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>{k.label}</button>
+                ))}
+              </div>
+            )}
+
             <div className="filters">
               <div className="chips" role="group" aria-label="Opérateur">
                 <button className={!shownOperator ? 'chip active' : 'chip'} onClick={() => pickOperator(null)}>
@@ -417,10 +512,10 @@ const App = () => {
           ) : (<>
           <div className="list-bar">
           <p className="count">
-            {list.sorted.length} offre{list.sorted.length > 1 ? 's' : ''}
+            {shownCount} offre{shownCount > 1 ? 's' : ''}
             {operator ? ` chez ${operators[operator].name}` : ''}
             {revaOn && ', tarifs Vini Reva appliqués (engagement 24 mois)'}
-            {list.hiddenUnknown > 0 &&
+            {!isPrepaid && list.hiddenUnknown > 0 &&
               `. ${list.hiddenUnknown} offre${list.hiddenUnknown > 1 ? 's' : ''} masquée${list.hiddenUnknown > 1 ? 's' : ''} faute d'information sur l'engagement`}
           </p>
           <CurrencySwitch euro={euro} onChange={pickCurrency} />
@@ -432,8 +527,19 @@ const App = () => {
           {filtersOpen && <div className="filters-panel">{sortControls}</div>}
           {euro && <p className="rate-note">Convertis au taux fixe : 1 € = 119,33 F. Les opérateurs facturent en francs Pacifique.</p>}
 
+          {isPrepaid && (
+            <p className="kind-note">
+              {KINDS.find((k) => k.id === kind).note}
+              {kind === 'recharge' && (!operator || operator === 'vodafone') && (
+                <> Vodafone n&apos;affiche que sa recharge à 500 F : les autres montants sont dans{' '}
+                  <a href="https://www.vodafone.pf/simulateurs-recharges/" target="_blank" rel="noopener noreferrer">son simulateur</a>.</>
+              )}
+            </p>
+          )}
+
           <div className="grid">
-            {list.sorted.map((o) => (
+            {isPrepaid && prepaidList.map((o) => <PrepaidCard key={o.name} offer={o} />)}
+            {!isPrepaid && list.sorted.map((o) => (
               <OfferCard key={o.name} offer={o} tab={tab} reva={revaOn} best={o.name === list.bestName} />
             ))}
           </div>
@@ -481,7 +587,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026.</p>
+        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé relevé le 31/12/2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

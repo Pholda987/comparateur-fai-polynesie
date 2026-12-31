@@ -7,19 +7,21 @@ const Antennes = lazy(() => import('./Antennes'));
 
 const TABS = [
   { id: 'fibre', label: 'Fibre' },
+  { id: 'adsl', label: 'ADSL' },
   { id: 'box4g', label: 'Box 4G/5G' },
   { id: 'mobile', label: 'Mobile' },
   { id: 'fibrePro', label: 'Fibre PRO' },
+  { id: 'mobilePro', label: 'Mobile PRO' },
 ];
 
 // Onglets affichés : les abonnements, le prépayé (sans prix mensuel, voir prepaye.js), puis la carte des antennes
-const NAV = [...TABS.slice(0, 3), { id: 'prepaye', label: 'Prépayé' }, ...TABS.slice(3), { id: 'antennes', label: 'Antennes' }];
+const NAV = [...TABS.slice(0, 4), { id: 'prepaye', label: 'Prépayé' }, ...TABS.slice(4), { id: 'antennes', label: 'Antennes' }];
 
-// Menu fixe en bas de l'écran sur téléphone : « Fibre PRO » y est un choix dans Fibre, « Prépayé » dans Mobile
+// Menu fixe en bas de l'écran sur téléphone : « ADSL » et « Fibre PRO » sont des choix dans Fibre, « Prépayé » et « Mobile PRO » dans Mobile
 const BOTTOM_NAV = [
-  { id: 'fibre', label: 'Fibre', tabs: ['fibre', 'fibrePro'], icon: <><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></> },
+  { id: 'fibre', label: 'Fibre', tabs: ['fibre', 'adsl', 'fibrePro'], icon: <><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" /></> },
   { id: 'box4g', label: 'Box 4G/5G', tabs: ['box4g'], icon: <><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 13V6M17 13V6M7 16.5h.01" /></> },
-  { id: 'mobile', label: 'Mobile', tabs: ['mobile', 'prepaye'], icon: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></> },
+  { id: 'mobile', label: 'Mobile', tabs: ['mobile', 'prepaye', 'mobilePro'], icon: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></> },
   { id: 'antennes', label: 'Antennes', tabs: ['antennes'], icon: <path d="M12 10v11M8 21h8M8.5 13a5 5 0 010-7M15.5 13a5 5 0 000-7M5.5 15.5a9 9 0 010-12M18.5 15.5a9 9 0 000-12" /> },
 ];
 
@@ -57,6 +59,8 @@ const CLIENT_AREAS = {
   vodafone: 'https://mon.vodafone.pf',
 };
 
+const PRO_TABS = ['fibrePro', 'mobilePro']; // prix affichés hors taxes
+const MOBILE_TABS = ['mobile', 'mobilePro'];
 const TVA = 0.13; // TVA appliquée en Polynésie française sur ces offres
 
 const MAX_SPEED = 1000; // échelle logarithmique des barres de débit
@@ -86,6 +90,9 @@ const useMoney = () => {
   return { money: euro ? inEuros : inFrancs, text: euro ? textInEuros : (t) => t };
 };
 
+// Débits sous 1 Mb/s (ADSL des îles) écrits en Kb/s
+const speed = (v) => (num(v) < 1 ? `${Math.round(num(v) * 1000)} Kb/s` : `${v} Mb/s`);
+
 const barWidth = (v) => {
   const n = num(v);
   if (!n) return 0;
@@ -106,7 +113,7 @@ const operatorFacts = (id) =>
     const list = offers[t.id].filter((o) => o.operator === id && !o.discontinued && !o.student);
     if (!list.length) return null;
     const min = Math.min(...list.map((o) => o.price));
-    return { label: t.label, count: list.length, min, ht: t.id === 'fibrePro' };
+    return { label: t.label, count: list.length, min, ht: PRO_TABS.includes(t.id) };
   }).filter(Boolean);
 
 const SignalTrace = () => (
@@ -131,8 +138,9 @@ const OfferCard = ({ offer, tab, reva, best }) => {
   const { money, text } = useMoney();
   const [open, setOpen] = useState(false); // sur téléphone, le détail est replié
   const op = operators[offer.operator];
-  const isMobile = tab === 'mobile';
-  const isPro = tab === 'fibrePro';
+  const isMobile = MOBILE_TABS.includes(tab);
+  const isPro = PRO_TABS.includes(tab);
+  const promo = offer.promo && tahitiDay() <= offer.promo.until ? offer.promo : null;
   const hasTV = offer.name.includes('+ TV');
   const revaActive = reva && offer.reva;
   const price = revaActive ? offer.reva.price : offer.price;
@@ -152,7 +160,9 @@ const OfferCard = ({ offer, tab, reva, best }) => {
           {best && <span className="tag tag-best">Meilleur prix par Mb/s en illimité</span>}
           {hasTV && <span className="tag">CANAL+</span>}
           {offer.student && <span className="tag">Étudiants</span>}
+          {offer.fixed && <span className="tag">Installation fixe</span>}
           {isPro && <span className="tag">Prix HT</span>}
+          {promo && <span className="tag tag-best">Promo jusqu&apos;au {dayText(promo.until)}</span>}
         </div>
       </header>
 
@@ -172,8 +182,9 @@ const OfferCard = ({ offer, tab, reva, best }) => {
       {offer.discontinued && <p className="retired-note">{offer.discontinued}</p>}
 
       <p className="offer-line">
-        {isMobile ? `${offer.download}, ${data}` : !down ? `Débit non précisé   ${data}` : `↓ ${offer.download} Mb/s   ↑ ${offer.upload} Mb/s   ${data}`}
+        {isMobile ? `${offer.download}, ${data}` : !down ? `Débit non précisé   ${data}` : `↓ ${speed(offer.download)}   ↑ ${speed(offer.upload)}   ${data}`}
       </p>
+      {promo && <p className="tv-line">Promotion : {text(promo.text)}</p>}
       {offer.tv && (
         <p className="tv-line">Avec CANAL+ : {money(offer.tv.price)}/mois (+ {money(offer.tv.price - offer.price)})</p>
       )}
@@ -202,14 +213,14 @@ const OfferCard = ({ offer, tab, reva, best }) => {
               <span className="meter-track">
                 <span className="meter-bar down" style={{ width: `${barWidth(offer.download)}%` }} />
               </span>
-              <span className="meter-value">{offer.download} Mb/s</span>
+              <span className="meter-value">{speed(offer.download)}</span>
             </div>
             <div className="meter-row">
               <span className="meter-label">Envoi</span>
               <span className="meter-track">
                 <span className="meter-bar up" style={{ width: `${barWidth(offer.upload)}%` }} />
               </span>
-              <span className="meter-value">{offer.upload} Mb/s</span>
+              <span className="meter-value">{speed(offer.upload)}</span>
             </div>
           </div>}
           <dl className="specs">
@@ -316,7 +327,7 @@ const App = () => {
   const [mapChoice, setMapChoice] = useState(SHARED ? SHARED_OPERATOR : undefined); // choix manuel dans l'onglet Antennes (null = tous)
   const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
 
-  const isMobile = tab === 'mobile';
+  const isMobile = MOBILE_TABS.includes(tab);
   const isMap = tab === 'antennes';
   const isPrepaid = tab === 'prepaye';
   // Le choix manuel passe toujours avant l'opérateur reconnu, qui ne sert que dans l'onglet Antennes
@@ -382,7 +393,7 @@ const App = () => {
   const openTab = (id) => {
     setTab(id);
     // Ces onglets n'ont pas tous les mêmes tris
-    if (id === 'mobile' || id === 'prepaye' || isPrepaid) setSort('price');
+    if (MOBILE_TABS.includes(id) || id === 'prepaye' || isPrepaid) setSort('price');
   };
 
   const sortOptions = isPrepaid ? PREPAID_SORTS : isMobile ? SORTS.slice(0, 1) : SORTS;
@@ -454,17 +465,19 @@ const App = () => {
               ))}
             </div>
 
-            {(tab === 'fibre' || tab === 'fibrePro') && (
-              <div className="segment" role="group" aria-label="Type de fibre">
-                <button aria-pressed={tab === 'fibre'} onClick={() => openTab('fibre')}>Particuliers</button>
-                <button aria-pressed={tab === 'fibrePro'} onClick={() => openTab('fibrePro')}>Pro</button>
+            {(tab === 'fibre' || tab === 'adsl' || tab === 'fibrePro') && (
+              <div className="segment" role="group" aria-label="Type d'offre fixe">
+                <button aria-pressed={tab === 'fibre'} onClick={() => openTab('fibre')}>Fibre</button>
+                <button aria-pressed={tab === 'adsl'} onClick={() => openTab('adsl')}>ADSL</button>
+                <button aria-pressed={tab === 'fibrePro'} onClick={() => openTab('fibrePro')}>Fibre PRO</button>
               </div>
             )}
 
             {(isMobile || isPrepaid) && (
               <div className="segment" role="group" aria-label="Type d'offre mobile">
-                <button aria-pressed={isMobile} onClick={() => openTab('mobile')}>Forfaits</button>
+                <button aria-pressed={tab === 'mobile'} onClick={() => openTab('mobile')}>Forfaits</button>
                 <button aria-pressed={isPrepaid} onClick={() => openTab('prepaye')}>Prépayé</button>
+                <button aria-pressed={tab === 'mobilePro'} onClick={() => openTab('mobilePro')}>Pro</button>
               </div>
             )}
 
@@ -537,6 +550,15 @@ const App = () => {
             </p>
           )}
 
+          {tab === 'adsl' && (
+            <p className="kind-note">
+              Par la ligne téléphonique, là où la fibre n&apos;arrive pas. Seul Vini en propose, et tout dépend de votre ligne.
+            </p>
+          )}
+          {tab === 'mobilePro' && (
+            <p className="kind-note">Ora est le seul dont nous avons trouvé les tarifs en ligne. Vini et Vodafone ont aussi des offres pour les entreprises : prix à leur demander.</p>
+          )}
+
           <div className="grid">
             {isPrepaid && prepaidList.map((o) => <PrepaidCard key={o.name} offer={o} />)}
             {!isPrepaid && list.sorted.map((o) => (
@@ -587,7 +609,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé relevé le 31/12/2026.</p>
+        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé, ADSL, mobile PRO et promotions relevés le 31/12/2026. Vodasurf XL d&apos;après une page d&apos;octobre 2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

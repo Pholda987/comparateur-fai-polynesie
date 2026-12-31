@@ -343,12 +343,12 @@ button, select, input { font: inherit; color: inherit; }
 
 /* Devise des prix : francs Pacifique ou euros */
 .list-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 8px; }
-.currency { flex: none; display: inline-flex; border: 1px solid var(--trait-fort); border-radius: 999px; padding: 3px; }
-.currency button {
-  min-width: 40px; min-height: 36px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+.currency { flex: none; display: inline-flex; border: 1px solid var(--trait-fort); border-radius: 999px; padding: 3px; background: none; cursor: pointer; }
+.currency span {
+  display: grid; place-items: center; min-width: 40px; min-height: 36px; border-radius: 999px;
   color: var(--texte-3); font-weight: 700; font-size: 0.92rem;
 }
-.currency button[aria-pressed='true'] { background: var(--blanc); color: var(--nuit); }
+.currency .on { background: var(--blanc); color: var(--nuit); }
 .rate-note { color: var(--texte-3); font-size: 0.86rem; margin-bottom: 12px; }
 
 /* Offres : le détail est toujours visible sur ordinateur, repliable sur téléphone */

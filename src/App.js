@@ -224,11 +224,12 @@ const OfferCard = ({ offer, tab, reva, best }) => {
   );
 };
 
+// Un seul bouton : un appui n'importe où passe à l'autre devise
 const CurrencySwitch = ({ euro, onChange }) => (
-  <div className="currency" role="group" aria-label="Devise des prix">
-    <button aria-pressed={!euro} aria-label="Prix en francs Pacifique" onClick={() => onChange(false)}>F</button>
-    <button aria-pressed={euro} aria-label="Prix en euros" onClick={() => onChange(true)}>€</button>
-  </div>
+  <button type="button" className="currency" role="switch" aria-checked={euro} aria-label="Prix en euros" onClick={() => onChange(!euro)}>
+    <span className={euro ? undefined : 'on'}>F</span>
+    <span className={euro ? 'on' : undefined}>€</span>
+  </button>
 );
 
 // Le choix est gardé d'une visite à l'autre, quand le navigateur le permet

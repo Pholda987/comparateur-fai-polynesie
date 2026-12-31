@@ -452,3 +452,16 @@ html .leaflet-bar a:active { background-color: #cdd8fb; }
   .offer.open .offer-more { display: flex; border-top: 1px solid var(--trait); padding-top: 4px; }
   .offer.open .offer-line { display: none; }
 }
+
+/* Débit théorique dans la fiche d'une antenne */
+.debit { border: 1px solid var(--trait-fort); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.debit-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.debit h6 { font-size: 0.95rem; font-weight: 700; }
+.debit dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 20px; }
+.debit dl > div { display: flex; flex-direction: column; justify-content: space-between; }
+.debit dd { font-size: 1.25rem; font-weight: 700; }
+.debit p { color: var(--texte-2); font-size: 0.82rem; line-height: 1.5; }
+.debit-aide { display: grid; gap: 8px; border-top: 1px solid var(--trait); padding-top: 10px; }
+.aide { flex: none; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--trait-fort); background: transparent; font-weight: 700; }
+.debit-bande { float: right; font-size: 0.88rem; font-weight: 600; color: var(--texte-2); }
+.debit-nom { white-space: nowrap; }

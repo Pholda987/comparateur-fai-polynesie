@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { operators } from './data';
 import { bearing, compassName, arcPoints, covers, sectorArcs, siteAzimuths } from './geo';
+import { debitBande, debitStation, fmtDebit } from './debit';
 
 const TAHITI = [-17.65, -149.45];
 const NEARBY = 5; // nombre d'antennes listées autour du visiteur
@@ -97,6 +98,37 @@ const popupContent = (site) => {
   return box;
 };
 
+const bandName = (x) => `${x.gen} ${x.systeme.split(' ').pop()} MHz`;
+
+const Debit = ({ systemes }) => {
+  const [help, setHelp] = useState(false);
+  const d = debitStation(systemes);
+  if (!d) return null;
+  return (
+    <div className="debit">
+      <div className="debit-titre">
+        <h6>Débit maximum théorique</h6>
+        <button className="aide" aria-expanded={help} aria-label="Comprendre le débit théorique" onClick={() => setHelp(!help)}>?</button>
+      </div>
+      <dl>
+        {d.nombre > 1 && (
+          <div><dt>{d.nombre} bandes combinées</dt><dd>{d.incomplet && 'au moins '}{fmtDebit(d.total)}</dd></div>
+        )}
+        <div><dt>{d.nombre > 1 ? 'Une seule bande' : 'Une bande'} <span className="debit-nom">({bandName(d.meilleure.systeme)})</span></dt><dd>{fmtDebit(d.meilleure.debit)}</dd></div>
+      </dl>
+      {d.incomplet && <p>Certaines fréquences ne sont pas publiées : elles ne sont pas comptées.</p>}
+      {help && (
+        <div className="debit-aide">
+          <p>En vrai, vous aurez souvent beaucoup moins : ce débit est partagé entre les personnes connectées et dépend du signal et de votre téléphone.</p>
+          <p><strong>Une seule bande</strong> : la plus rapide de cette antenne, utilisée seule.</p>
+          <p><strong>Bandes combinées</strong> : toutes les bandes 4G et 5G additionnées. C&apos;est un plafond : peu de téléphones les combinent toutes, et l&apos;opérateur ne l&apos;active pas forcément. La 2G et la 3G ne sont pas comptées.</p>
+          <p>Estimation du comparateur d&apos;après les fréquences publiées par l&apos;ANFR, avec les mêmes réglages courants pour toutes les antennes. Les réglages réels ne sont pas publics : le vrai maximum peut être un peu plus haut ou plus bas.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Fiche = ({ site, operator }) => (
   <section className="fiche" aria-label="Fiche de l'antenne">
     <header>
@@ -116,12 +148,15 @@ const Fiche = ({ site, operator }) => (
             <div><dt>N° de station ANFR</dt><dd>{s.station}</dd></div>
             {s.adresse && <div className="wide"><dt>Adresse déclarée</dt><dd>{s.adresse}</dd></div>}
           </dl>
+          <Debit key={site.id} systemes={s.systemes} />
           <ul className="fiche-systemes">
             {s.systemes.map((x) => (
               <li key={`${site.id}-${x.systeme}`}>
                 {/* Replié sur téléphone, pour garder la liste des antennes proches à portée */}
                 <details open={window.innerWidth > 760}>
-                <summary><strong>{x.gen}</strong> {x.systeme.split(' ').pop()} MHz</summary>
+                <summary><strong>{x.gen}</strong> {x.systeme.split(' ').pop()} MHz
+                  {debitBande(x, s.systemes) && <span className="debit-bande">{fmtDebit(debitBande(x, s.systemes))}</span>}
+                </summary>
                 <dl>
                   {x.emission.length === 0 && x.reception.length === 0 && <div><dt>Fréquences exactes</dt><dd>Non publiées</dd></div>}
                   {x.emission.length > 0 && <div><dt>{x.gen === '5G' ? 'Émission et réception' : 'Émission'}</dt><dd>{fmtRanges(x.emission)} MHz</dd></div>}

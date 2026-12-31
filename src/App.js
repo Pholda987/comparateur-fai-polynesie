@@ -1,5 +1,6 @@
 import React, { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState } from 'react';
 import { operators, offers as allOffers } from './data';
+import Conseil from './Conseil';
 
 // Carte chargée seulement à l'ouverture de l'onglet
 const Antennes = lazy(() => import('./Antennes'));
@@ -121,7 +122,7 @@ const EngagementSpec = ({ offer }) => (
   </div>
 );
 
-const OfferCard = ({ offer, tab, reva, best }) => {
+const OfferCard = ({ offer, tab, reva, best, why }) => {
   const { money, text } = useMoney();
   const [open, setOpen] = useState(false); // sur téléphone, le détail est replié
   const op = operators[offer.operator];
@@ -171,6 +172,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
       {offer.tv && (
         <p className="tv-line">Avec CANAL+ : {money(offer.tv.price)}/mois (+ {money(offer.tv.price - offer.price)})</p>
       )}
+      {why}
       <button
         className="offer-toggle"
         aria-expanded={open}
@@ -244,6 +246,7 @@ const App = () => {
   const [sort, setSort] = useState('price');
   const [reva, setReva] = useState(false);
   const [noCommit, setNoCommit] = useState(false);
+  const [advice, setAdvice] = useState(false); // « Quelle offre pour moi ? » à la place de la liste
   const [filtersOpen, setFiltersOpen] = useState(false); // panneau « Trier et filtrer » sur téléphone
   const [mapChoice, setMapChoice] = useState(SHARED ? SHARED_OPERATOR : undefined); // choix manuel dans l'onglet Antennes (null = tous)
   const [detected, setDetected] = useState(null); // opérateur reconnu d'après la connexion
@@ -303,6 +306,7 @@ const App = () => {
   };
 
   const openTab = (id) => {
+    setAdvice(false);
     setTab(id);
     if (id === 'mobile') setSort('price');
   };
@@ -359,6 +363,20 @@ const App = () => {
         <section className="offers" aria-labelledby="offres-titre">
           <h2 id="offres-titre" className="visually-hidden">Toutes les offres</h2>
 
+          {advice ? (
+            <Conseil
+              money={euro ? inEuros : inFrancs}
+              currency={<CurrencySwitch euro={euro} onChange={pickCurrency} />}
+              onClose={(id) => { openTab(id || tab); window.scrollTo(0, 0); }}
+              renderOffer={(r, why) => <OfferCard key={r.offer.name} offer={r.offer} tab={r.tab} why={why} />}
+            />
+          ) : (<>
+          {!isMap && (
+            <button className="conseil-open" onClick={() => setAdvice(true)}>
+              <span><strong>Quelle offre pour moi ?</strong> 4 questions, 3 offres</span>
+              <svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5L6 6l-4.5 4.5" /></svg>
+            </button>
+          )}
           <div className="controls">
             <div className="tabs" role="tablist" aria-label="Type d'offre">
               {NAV.map((t) => (
@@ -438,6 +456,7 @@ const App = () => {
             ))}
           </div>
           </>)}
+          </>)}
         </section>
 
         <section className="operators" aria-labelledby="op-titre">
@@ -492,7 +511,7 @@ const App = () => {
             key={n.id}
             aria-current={n.tabs.includes(tab) ? 'page' : undefined}
             onClick={() => {
-              if (!n.tabs.includes(tab)) openTab(n.id);
+              if (advice || !n.tabs.includes(tab)) openTab(n.id);
               window.scrollTo(0, 0);
             }}
           >

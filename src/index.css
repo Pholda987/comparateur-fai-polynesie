@@ -452,3 +452,46 @@ html .leaflet-bar a:active { background-color: #cdd8fb; }
   .offer.open .offer-more { display: flex; border-top: 1px solid var(--trait); padding-top: 4px; }
   .offer.open .offer-line { display: none; }
 }
+
+/* « Quelle offre pour moi ? » */
+.conseil-open {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px;
+  padding: 13px 18px; min-height: 52px; text-align: left; cursor: pointer; font-size: 0.92rem; color: var(--texte-2);
+  background: var(--bleu-profond); border: 1px solid var(--trait-fort); border-radius: 16px;
+}
+.conseil-open strong { display: block; color: var(--blanc); font-size: 1.05rem; font-weight: 600; }
+.conseil-open svg { flex: none; width: 9px; height: 14px; fill: none; stroke: var(--blanc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.conseil-open:hover { border-color: var(--blanc); }
+.conseil { padding-bottom: 8px; }
+.conseil-ask { max-width: 620px; margin: 0 auto; }
+.conseil h2 { font-size: 1.7rem; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; margin: 18px 0 6px; outline: none; scroll-margin: 90px; }
+.conseil-note { color: var(--texte-3); font-size: 0.92rem; max-width: 70ch; }
+.conseil-bar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--texte-3); font-size: 0.9rem; }
+.conseil-back { min-height: 44px; background: none; border: 0; cursor: pointer; font-weight: 600; --appui: 2px -12px; --appui-rayon: 999px; }
+.conseil-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 6px; }
+.conseil-progress span { display: block; height: 100%; border-radius: 999px; background: var(--blanc); transition: width .3s; }
+.conseil-options { display: grid; gap: 10px; margin-top: 18px; }
+.conseil-options button {
+  display: grid; gap: 2px; align-content: center; min-height: 62px; padding: 12px 18px; text-align: left; cursor: pointer;
+  background: var(--panneau); border: 1px solid var(--trait-fort); border-radius: 16px;
+}
+.conseil-options button[aria-pressed='true'] { border-color: var(--blanc); }
+/* Au doigt, le survol resterait collé sur la question suivante */
+@media (hover: hover) { .conseil-options button:hover { border-color: var(--blanc); } }
+.conseil-options strong { font-weight: 600; font-size: 1.05rem; }
+.conseil-options span { color: var(--texte-3); font-size: 0.88rem; }
+.conseil .grid { margin-top: 18px; }
+.conseil-end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.why { list-style: none; display: grid; gap: 4px; margin: 12px 0 4px; font-size: 0.88rem; }
+.why li { position: relative; padding-left: 22px; }
+.why li::before { position: absolute; left: 2px; font-weight: 700; }
+.why .yes::before { content: '✓'; }
+.why .no { color: var(--texte-3); }
+.why .no::before { content: '!'; left: 5px; }
+@media (max-width: 760px) {
+  .conseil h2 { font-size: 1.4rem; }
+  .conseil-end .locate { flex: 1; padding: 11px 14px; }
+}
+@media (min-width: 761px) {
+  .conseil { position: relative; background: rgba(2, 3, 26, 0.86); border: 1px solid var(--trait); border-radius: 18px; padding: 12px 24px 24px; }
+}

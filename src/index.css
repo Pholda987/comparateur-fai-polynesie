@@ -38,6 +38,21 @@ body {
 button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blanc); outline-offset: 3px; }
 
+/* Appui : un voile qui suit l'arrondi de chaque élément remplace le rectangle du navigateur */
+html, html .leaflet-container a { -webkit-tap-highlight-color: transparent; }
+html .leaflet-bar a:active { background-color: #cdd8fb; }
+.page button, .op-link, .switch, .fiche-systemes summary { position: relative; }
+.page button::before, .op-link::before, .switch::before, .fiche-systemes summary::before {
+  content: ''; position: absolute; inset: var(--appui, -1px); border-radius: var(--appui-rayon, inherit);
+  background: rgba(120, 150, 255, 0.34); opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.page button:enabled:active::before, .op-link:active::before, .switch:active::before, .fiche-systemes summary:active::before {
+  opacity: 1; transition: none;
+}
+/* Éléments sans contour : le voile déborde un peu du texte */
+.switch { --appui: -6px -10px; --appui-rayon: 14px; }
+.fiche-systemes summary { --appui: -8px -10px; --appui-rayon: 10px; }
+
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
@@ -389,6 +404,7 @@ button, select, input { font: inherit; color: inherit; }
     color: var(--gris-bleu); font-size: 0.76rem; font-weight: 600;
   }
   .bottom-nav button[aria-current] { color: var(--blanc); border-top-color: var(--blanc); }
+  .bottom-nav button { --appui: 5px 4px; --appui-rayon: 16px; }
   .bottom-nav button:focus-visible { outline-offset: -4px; }
   .bottom-nav svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -402,13 +418,14 @@ button, select, input { font: inherit; color: inherit; }
     background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 0.9rem;
   }
   .filters-toggle svg { width: 11px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .filters-toggle { --appui: 2px -12px; --appui-rayon: 999px; }
   .filters-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
   .filters-panel {
     display: grid; gap: 4px; margin-bottom: 12px; padding: 10px 15px;
     border: 1px solid var(--trait-fort); border-radius: 16px; background: var(--panneau);
   }
   .filters-panel label { min-height: 44px; display: flex; justify-content: space-between; }
-  .filters-panel .switch { flex-direction: row-reverse; }
+  .filters-panel .switch { flex-direction: row-reverse; --appui: 0 -9px; }
 
   /* Carte d'offre compacte */
   .grid { gap: 10px; }
@@ -425,6 +442,7 @@ button, select, input { font: inherit; color: inherit; }
     background: none; border: 0; cursor: pointer; font-weight: 600; font-size: 0.86rem;
   }
   .offer-toggle svg { width: 11px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .offer-toggle { --appui: 1px -10px 1px 0; --appui-rayon: 999px; }
   .offer.open .offer-toggle svg { transform: rotate(180deg); }
   .offer-line { display: block; grid-row: 3; color: var(--texte-2); font-size: 0.9rem; white-space: pre-wrap; }
   .tags { grid-column: 1 / -1; justify-content: flex-start; }

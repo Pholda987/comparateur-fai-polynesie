@@ -122,7 +122,7 @@ const EngagementSpec = ({ offer }) => (
   </div>
 );
 
-const OfferCard = ({ offer, tab, reva, best, why }) => {
+const OfferCard = ({ offer, tab, reva, best, why, kind }) => {
   const { money, text } = useMoney();
   const [open, setOpen] = useState(false); // sur téléphone, le détail est replié
   const op = operators[offer.operator];
@@ -144,6 +144,7 @@ const OfferCard = ({ offer, tab, reva, best, why }) => {
         </span>
         <div className="tags">
           {offer.discontinued && <span className="tag tag-retired">N&apos;est plus commercialisé</span>}
+          {kind && <span className="tag">{kind}</span>}
           {best && <span className="tag tag-best">Meilleur prix par Mb/s en illimité</span>}
           {hasTV && <span className="tag">CANAL+</span>}
           {offer.student && <span className="tag">Étudiants</span>}
@@ -368,7 +369,9 @@ const App = () => {
               money={euro ? inEuros : inFrancs}
               currency={<CurrencySwitch euro={euro} onChange={pickCurrency} />}
               onClose={(id) => { openTab(id || tab); window.scrollTo(0, 0); }}
-              renderOffer={(r, why) => <OfferCard key={r.offer.name} offer={r.offer} tab={r.tab} why={why} />}
+              renderOffer={(r, why) => (
+                <OfferCard key={r.offer.name} offer={r.offer} tab={r.tab} why={why} kind={TABS.find((t) => t.id === r.tab).label} />
+              )}
             />
           ) : (<>
           {!isMap && (

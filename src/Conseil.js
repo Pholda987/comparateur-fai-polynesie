@@ -12,6 +12,8 @@ const MISSING = {
 const reasons = (r, answers, money) => {
   const { offer, tab, cost, missing } = r;
   const list = [];
+  // Une box 4G/5G proposée à quelqu'un qui a la fibre : le dire d'emblée
+  if (answers.lieu === 'fibre' && tab === 'box4g') list.push({ ok: false, text: 'Ce n’est pas de la fibre : box sur le réseau mobile' });
   if (tab === 'fibre') list.push({ ok: true, text: `${money(cost)}/mois en tout, ligne ONATi comprise` });
   if (answers.budget !== 'libre') {
     list.push(missing.includes('budget')
@@ -67,6 +69,7 @@ const Conseil = ({ money, currency, renderOffer, onClose }) => {
         <p className="conseil-note">
           {good > 0 && good < top.length && `${good === 1 ? 'Une seule offre coche' : `${good} offres cochent`} tout. Le reste s’en approche. `}
           {good > 0 && `Les moins chères qui suffisent à votre usage passent d’abord${answers.lieu === 'fibre' ? ', en commençant par la fibre' : ''}.`}
+          {answers.lieu === 'fibre' && top.some((r) => r.tab === 'box4g') && ' Les box 4G/5G complètent la liste.'}
           {good > 0 && top.some((r) => r.unsure) && ' Celles dont l’engagement n’est pas précisé viennent ensuite.'}
         </p>
         {fibreFrom && (

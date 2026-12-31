@@ -38,7 +38,8 @@ body {
 button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--blanc); outline-offset: 3px; }
 
-/* Appui : un voile qui suit l'arrondi de chaque élément remplace le rectangle du navigateur */
+/* Appui : un voile qui suit l'arrondi de chaque élément remplace le rectangle du navigateur.
+   Pour un élément sans contour, régler --appui (débord) et --appui-rayon (arrondi). */
 html, html .leaflet-container a { -webkit-tap-highlight-color: transparent; }
 html .leaflet-bar a:active { background-color: #cdd8fb; }
 .page button, .op-link, .switch, .fiche-systemes summary { position: relative; }

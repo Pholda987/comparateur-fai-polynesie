@@ -72,7 +72,6 @@ export const offers = {
       { operator: 'vodafone', name: 'Vodasurf Master', download: '50', upload: '10', price: 4900, data: '200 Go', features: ['5G', 'Illimité 00h-06h'] },
       { operator: 'vodafone', name: 'Vodasurf Elite', download: '50', upload: '10', price: 6900, data: '400 Go', features: ['5G', 'Illimité 00h-06h'] },
       { operator: 'vodafone', name: 'Vodasurf Supreme', download: '50', upload: '10', price: 8900, data: 'Illimité', features: ['5G', 'Routeur offert'] },
-      { operator: 'vodafone', name: 'Vodasurf XL', fixed: true, engagement: { min: 24, label: '24 mois' }, download: '10', upload: '3', price: 9900, data: 'Illimité', features: ['Installation à domicile par un technicien, selon éligibilité', 'Sans ligne téléphonique', 'Jusqu\'à 50 000 F de travaux pris en charge', 'Routeur en plus : 5 000 F avec 24 mois d\'engagement', 'Frais de mise en service à demander'] },
       { operator: 'vodafone', name: 'Vodasurf Ultra', download: '200', upload: '100', price: 10900, data: 'Illimité', features: ['5G', 'Routeur offert', 'Nouveau : disponible sur Moorea', 'Compatible uniquement avec un routeur 4G/5G'] },
     ],
     mobile: [

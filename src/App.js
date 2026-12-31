@@ -160,7 +160,6 @@ const OfferCard = ({ offer, tab, reva, best }) => {
           {best && <span className="tag tag-best">Meilleur prix par Mb/s en illimité</span>}
           {hasTV && <span className="tag">CANAL+</span>}
           {offer.student && <span className="tag">Étudiants</span>}
-          {offer.fixed && <span className="tag">Installation fixe</span>}
           {isPro && <span className="tag">Prix HT</span>}
           {promo && <span className="tag tag-best">Promo jusqu&apos;au {dayText(promo.until)}</span>}
         </div>
@@ -609,7 +608,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé, ADSL, mobile PRO et promotions relevés le 31/12/2026. Mobile PRO Vini d&apos;après son catalogue de juin 2026. Vodasurf XL d&apos;après une page d&apos;octobre 2026.</p>
+        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé, ADSL, mobile PRO et promotions relevés le 31/12/2026. Mobile PRO Vini d&apos;après son catalogue de juin 2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

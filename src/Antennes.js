@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { operators } from './data';
-import { bearing, compassName, arcPoints, covers, sectorArcs, siteAzimuths } from './geo';
+import { bearing, compassName, arcPoints, covers, sectorArcs, sectorRadius, siteAzimuths } from './geo';
 
 const TAHITI = [-17.65, -149.45];
 const NEARBY = 5; // nombre d'antennes listées autour du visiteur
@@ -281,7 +281,8 @@ const Antennes = ({ operator, shared }) => {
     }).addTo(userLayer.current);
   }, [position, nearby, selected, selectedSite]);
 
-  // Zones d'émission : taille fixe à l'écran, pour ne pas laisser croire à une portée.
+  // Zones d'émission : taille plafonnée à l'écran, pour ne pas laisser croire à une portée,
+  // et réduite au dézoom, pour ne pas envahir la carte.
   // Les distances qui se recouvriraient sont omises : elles restent dans la liste.
   useEffect(() => {
     const m = map.current;
@@ -291,10 +292,12 @@ const Antennes = ({ operator, shared }) => {
       if (selectedSite) list.push(selectedSite);
       list.forEach((site) => {
         const active = site.id === selected;
+        const radius = sectorRadius(active ? 78 : 40, m.getZoom());
+        if (!radius) return;
         const center = m.latLngToLayerPoint([site.lat, site.lon]);
         shownOps(site, operator, tech).forEach(([id, supports]) =>
           sectorArcs(siteAzimuths(supports, tech)).forEach((arc) => {
-            L.polygon(arcPoints(center, arc, active ? 78 : 40).map((p) => m.layerPointToLatLng(p)), {
+            L.polygon(arcPoints(center, arc, radius).map((p) => m.layerPointToLatLng(p)), {
               color: operators[id].color, weight: active ? 1.5 : 0.5, fillColor: operators[id].color,
               fillOpacity: active ? 0.28 : 0.14, interactive: false,
             }).addTo(sectorLayer.current).bringToBack();

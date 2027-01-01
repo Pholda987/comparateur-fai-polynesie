@@ -48,3 +48,12 @@ export const arcPoints = ({ x, y }, [start, end], radius) => {
   }
   return points;
 };
+
+// Taille d'un éventail en pixels : pleine à partir du zoom 13, puis divisée par deux à chaque
+// cran de dézoom pour garder la même emprise sur la carte. 0 quand le point de l'antenne le cacherait.
+const FULL_ZOOM = 13;
+const HIDDEN_UNDER = 9;
+export const sectorRadius = (size, zoom) => {
+  const radius = size * Math.min(1, 2 ** (zoom - FULL_ZOOM));
+  return radius > HIDDEN_UNDER ? radius : 0;
+};

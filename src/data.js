@@ -1,3 +1,6 @@
+// Dernière vérification des prix, affichée au-dessus des offres et en bas de page : à changer à chaque relevé.
+export const PRICES_CHECKED = '2027-01-01';
+
 // Promotions limitées dans le temps : until = dernier jour (heure de Tahiti), elles disparaissent ensuite toutes seules.
 const NOEL_VINI = (go, remise) => ({ until: '2026-12-31', text: `Internet doublé pendant 6 mois (${go} Go par mois) et jusqu'à ${remise} F de remise sur un téléphone, pour une nouvelle ligne avec engagement de 24 mois` });
 const BUNDLE_VINI = (remise) => ({ until: '2026-12-31', text: `${remise} F de remise par mois avec un forfait Vini Reva sur le même compte, engagement de 24 mois sur les deux offres` });

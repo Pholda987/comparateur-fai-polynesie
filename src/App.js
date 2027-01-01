@@ -1,5 +1,5 @@
 import React, { Suspense, createContext, lazy, useContext, useEffect, useMemo, useState } from 'react';
-import { operators, offers as allOffers } from './data';
+import { operators, offers as allOffers, PRICES_CHECKED } from './data';
 import { KINDS, prepaidOn, tahitiDay } from './prepaye';
 
 // Carte chargée seulement à l'ouverture de l'onglet
@@ -242,6 +242,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
 
 const goText = (go) => (go < 1 ? `${go * 1000} Mo` : `${go} Go`);
 const dayText = (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const CHECKED = `${dayText(PRICES_CHECKED).replace(/^1 /, '1er ')} ${PRICES_CHECKED.slice(0, 4)}`;
 const callsText = (calls) => (calls === 'Illimités' ? 'appels illimités' : `${calls} d'appels`);
 
 // Prépayé : prix payé une fois, durée de validité à la place de l'engagement
@@ -537,6 +538,7 @@ const App = () => {
           </button>
           </div>
           {filtersOpen && <div className="filters-panel">{sortControls}</div>}
+          {tab !== 'mobilePro' && <p className="checked-note">Prix vérifiés le {CHECKED}</p>}
           {euro && <p className="rate-note">Convertis au taux fixe : 1 € = 119,33 F. Les opérateurs facturent en francs Pacifique.</p>}
 
           {isPrepaid && (
@@ -608,7 +610,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Prix et promotions vérifiés le 01/01/2027. Mobile PRO Vini d&apos;après son catalogue de juin 2026.</p>
+        <p>Prix et promotions vérifiés le {CHECKED}. Mobile PRO Vini d&apos;après son catalogue de juin 2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

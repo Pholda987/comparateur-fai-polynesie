@@ -365,6 +365,7 @@ html .leaflet-bar a:active { background-color: #cdd8fb; }
   color: var(--texte-3); font-weight: 700; font-size: 0.92rem;
 }
 .currency .on { background: var(--blanc); color: var(--nuit); }
+.checked-note { color: var(--texte-3); font-size: 0.86rem; margin-bottom: 12px; }
 .rate-note { color: var(--texte-3); font-size: 0.86rem; margin-bottom: 12px; }
 
 /* Prépayé : cartes SIM, recharges ou séjour */

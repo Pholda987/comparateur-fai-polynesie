@@ -1,4 +1,4 @@
-// Offres prépayées relevées le 31/12/2026 sur vini.pf, ora.pf et vodafone.pf.
+// Offres prépayées relevées le 01/01/2027 sur vini.pf, ora.pf et vodafone.pf.
 // go : internet inclus en Go (sert au prix par Go) ; days : validité du crédit, null si l'opérateur ne l'indique pas.
 // until : dernier jour d'une offre limitée dans le temps (heure de Tahiti), elle disparaît ensuite toute seule.
 export const KINDS = [
@@ -20,7 +20,7 @@ export const prepaid = [
   { kind: 'carte', operator: 'ora', name: 'Ora Card', price: 3000, go: 40, calls: 'Illimités', days: 30, features: [SMS, '1 000 F de crédit en plus', 'SIM ou eSIM', ORA_ZONE] },
   { kind: 'carte', operator: 'ora', name: 'Pack Ora 4G', netOnly: true, price: 7000, go: 30, days: null, features: ['Hotspot Wi-Fi 4G sur batterie et carte SIM inclus', 'Sans engagement'] },
   { kind: 'carte', operator: 'vodafone', name: 'Vodacard 500', price: 500, go: 2, calls: '30 min', days: 30, features: ['SMS illimités', VODAFONE_ZONE] },
-  { kind: 'carte', operator: 'vodafone', name: 'Vodacard Internet', netOnly: true, price: 1800, go: 30, days: 30, features: ['Pour téléphone, tablette ou routeur', VODAFONE_ZONE] },
+  { kind: 'carte', operator: 'vodafone', name: 'Vodacard Internet', netOnly: true, price: 1800, go: 10, days: 30, promo: { go: 30, until: '2027-01-31' }, features: ['Pour téléphone, tablette ou routeur', VODAFONE_ZONE] },
   { kind: 'carte', operator: 'vodafone', name: 'Vodasurf Pocket', netOnly: true, price: 9900, go: 30, days: null, features: ['Routeur Wi-Fi de poche et carte SIM inclus', 'Jusqu\'à 8 Mb/s en réception, 2 Mb/s en envoi', VODAFONE_ZONE] },
 
   // RECHARGES
@@ -37,7 +37,16 @@ export const prepaid = [
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 10 Go', netOnly: true, price: 1000, go: 10, days: null, features: ['Achat dans l\'espace client Ora'] },
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 20 Go', netOnly: true, price: 2000, go: 20, days: null, features: ['Achat dans l\'espace client Ora'] },
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 50 Go', netOnly: true, price: 5000, go: 50, days: null, features: ['Achat dans l\'espace client Ora'] },
-  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 500 F', price: 500, go: 4, calls: '30 min', days: null, features: ['SMS illimités', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 200 F', price: 200, go: 0.5, calls: '10 min', days: 7, features: ['SMS illimités', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 500 F', price: 500, go: 4, calls: '30 min', days: 14, features: ['SMS illimités', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 1 000 F', price: 1000, go: 8, calls: '60 min', days: 21, features: ['SMS illimités', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 2 000 F', price: 2000, go: 16, calls: '120 min', days: 30, features: ['SMS illimités', 'Appels illimités vers les numéros Vodafone le soir et le week-end', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard 5 000 F', price: 5000, go: 32, calls: '240 min', days: 30, features: ['SMS illimités', 'Appels illimités vers les numéros Vodafone le soir et le week-end', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard Internet 1 Go', netOnly: true, price: 200, go: 1, days: 7, features: ['Pour la carte Vodacard Internet', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard Internet 5 Go', netOnly: true, price: 500, go: 5, days: 14, features: ['Pour la carte Vodacard Internet', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard Internet 10 Go', netOnly: true, price: 1000, go: 10, days: 21, features: ['Pour la carte Vodacard Internet', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard Internet 20 Go', netOnly: true, price: 2000, go: 20, days: 30, features: ['Pour la carte Vodacard Internet', VODAFONE_ZONE] },
+  { kind: 'recharge', operator: 'vodafone', name: 'Recharge Vodacard Internet 50 Go', netOnly: true, price: 5000, go: 50, days: 30, features: ['Pour la carte Vodacard Internet', VODAFONE_ZONE] },
 
   // SÉJOUR
   { kind: 'sejour', operator: 'vini', name: 'Vini Travel Card 30 Go', price: 4000, go: 30, calls: '60 min', days: 30, features: ['Appels locaux ou vers la zone Premium (France, États-Unis, Canada, Japon…)', 'Ou 174 SMS à la place des appels', 'Disponible en eSIM'] },

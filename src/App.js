@@ -608,7 +608,7 @@ const App = () => {
 
       <footer className="footer">
         <p className="mauruuru">Mauruuru roa</p>
-        <p>Box 4G/5G Vini et fibre PRO Ora mises à jour le 04/11/2026, box 4G/5G Vodafone le 05/11/2026. Fibre, mobile et Vinibox PRO vérifiés le 29/12/2026, sauf Smile x2 25 Go (05/04/2026). Box Ora et Vodasurf Nomad vérifiées le 29/12/2026. Prépayé, ADSL, mobile PRO et promotions relevés le 31/12/2026. Mobile PRO Vini d&apos;après son catalogue de juin 2026.</p>
+        <p>Prix et promotions vérifiés le 01/01/2027. Mobile PRO Vini d&apos;après son catalogue de juin 2026.</p>
         <p>Sources : vini.pf, ora.pf, vodafone.pf. Vérifiez toujours l'éligibilité de votre adresse auprès de l'opérateur.</p>
         <p className="disclaimer">Comparateur indépendant, non affilié à Vini, Ora ou Vodafone. Les noms et logos des opérateurs appartiennent à leurs détenteurs respectifs. Les prix sont donnés à titre indicatif : seules les conditions affichées par l'opérateur font foi.</p>
       </footer>

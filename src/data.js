@@ -3,6 +3,8 @@ const NOEL_VINI = (go, remise) => ({ until: '2026-12-31', text: `Internet doubl�
 const BUNDLE_VINI = (remise) => ({ until: '2026-12-31', text: `${remise} F de remise par mois avec un forfait Vini Reva sur le même compte, engagement de 24 mois sur les deux offres` });
 const NOEL_ORA_BOX = { until: '2026-12-31', text: '2 mois offerts avec un engagement de 24 mois' };
 const X2_VODAFONE = { until: '2027-01-31', text: 'Édition spéciale x2 : forfait de départ doublé, déjà compté ici' };
+const VODASURF_JANVIER = (plus = '') => ({ until: '2027-01-31', text: `Routeur offert avec 24 mois d'engagement. 4 factures offertes aux abonnés Smile ou Prestige, avec 24 mois d'engagement sur les deux abonnements${plus}` });
+const ULTRA_FIBRE = '. En remplacement d\'une fibre : 1re facture offerte et ligne mobile offerte (appels et SMS locaux illimités)';
 
 export const operators = {
     vini: {
@@ -69,10 +71,10 @@ export const offers = {
       // VODAFONE VODASURF
       { operator: 'vodafone', name: 'Vodasurf Nomad 50 Go', engagement: { min: 12, label: '12 mois' }, download: '50', upload: '10', price: 1900, data: '50 Go', features: ['4G, routeur mobile', 'Mini routeur et SIM offerts', 'Tahiti, Moorea et Bora Bora'] },
       { operator: 'vodafone', name: 'Vodasurf Nomad 100 Go', engagement: { min: 12, label: '12 mois' }, download: '50', upload: '10', price: 4300, data: '100 Go', features: ['4G, routeur mobile', 'Mini routeur et SIM offerts', 'Tahiti, Moorea et Bora Bora'] },
-      { operator: 'vodafone', name: 'Vodasurf Master', download: '50', upload: '10', price: 4900, data: '200 Go', features: ['5G', 'Illimité 00h-06h'] },
-      { operator: 'vodafone', name: 'Vodasurf Elite', download: '50', upload: '10', price: 6900, data: '400 Go', features: ['5G', 'Illimité 00h-06h'] },
-      { operator: 'vodafone', name: 'Vodasurf Supreme', download: '50', upload: '10', price: 8900, data: 'Illimité', features: ['5G', 'Routeur offert'] },
-      { operator: 'vodafone', name: 'Vodasurf Ultra', download: '200', upload: '100', price: 10900, data: 'Illimité', features: ['5G', 'Routeur offert', 'Nouveau : disponible sur Moorea', 'Compatible uniquement avec un routeur 4G/5G'] },
+      { operator: 'vodafone', name: 'Vodasurf Master', promo: VODASURF_JANVIER(), download: '50', upload: '10', price: 4900, data: '200 Go', features: ['5G', 'Illimité 00h-06h', 'Tahiti, Moorea, Bora Bora, Huahine et Raiatea'] },
+      { operator: 'vodafone', name: 'Vodasurf Elite', promo: VODASURF_JANVIER(), download: '50', upload: '10', price: 6900, data: '400 Go', features: ['5G', 'Illimité 00h-06h', 'Tahiti, Moorea, Bora Bora, Huahine et Raiatea'] },
+      { operator: 'vodafone', name: 'Vodasurf Supreme', promo: VODASURF_JANVIER(), download: '50', upload: '10', price: 8900, data: 'Illimité', features: ['5G', 'Tahiti, Moorea, Bora Bora, Huahine et Raiatea'] },
+      { operator: 'vodafone', name: 'Vodasurf Ultra', promo: VODASURF_JANVIER(ULTRA_FIBRE), download: '200', upload: '100', price: 10900, data: 'Illimité', features: ['5G', 'Tahiti, Moorea, Bora Bora, Huahine et Raiatea', 'Compatible uniquement avec un routeur 4G/5G'] },
     ],
     mobile: [
       // VINI MOBILE
@@ -89,7 +91,7 @@ export const offers = {
       { operator: 'ora', name: 'Ora Smart 5G', engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '5G', upload: '-', price: 4995, data: '120 Go', features: ['Appels illimités', 'International illimité', '2 Go roaming', 'Disponible en eSIM', 'Avec engagement 24 mois : 200 Go, puis 512 Kb/s'] },
       // VODAFONE MOBILE
       { operator: 'vodafone', name: 'Smile x2 Base', promo: X2_VODAFONE, engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '4G', upload: '-', price: 500, data: '12 Go', features: ['2h appels internationaux', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM', '450 F/mois avec engagement 24 mois'] },
-      { operator: 'vodafone', name: 'Smile x2 25 Go', download: '4G', upload: '-', price: 2200, data: '25 Go', features: ['8h appels', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM'] },
+      { operator: 'vodafone', name: 'Smile x2 + 25 Go', promo: X2_VODAFONE, engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '4G', upload: '-', price: 1500, data: '37 Go', features: ['12 Go de base et 25 Go ajoutés', '2h appels locaux et internationaux', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM'] },
       { operator: 'vodafone', name: 'Prestige x2', promo: X2_VODAFONE, engagement: { min: 0, label: 'Sans ou 24 mois' }, download: '5G', upload: '-', price: 4900, data: '120 Go', features: ['Appels illimités', 'International illimité', 'SMS illimités', 'Personnalisable', 'Disponible en eSIM', '4 300 F/mois avec engagement 24 mois'] },
     ],
     mobilePro: [

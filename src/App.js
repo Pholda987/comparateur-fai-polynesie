@@ -261,7 +261,7 @@ const PrepaidCard = ({ offer }) => {
         </span>
         <div className="tags">
           {offer.netOnly && <span className="tag">Internet seul</span>}
-          {offer.until && <span className="tag tag-best">Jusqu&apos;au {dayText(offer.until)}</span>}
+          {offer.until && <span className="tag tag-best">{offer.openEnded ? 'Promo en cours' : `Jusqu'au ${dayText(offer.until)}`}</span>}
         </div>
       </header>
 
@@ -276,7 +276,7 @@ const PrepaidCard = ({ offer }) => {
       <p className="offer-line">
         {[goText(offer.go), offer.calls && callsText(offer.calls), offer.days && `${offer.days} jours`].filter(Boolean).join(', ')}
       </p>
-      {offer.usualGo && <p className="tv-line">Promotion : {goText(offer.go)} au lieu de {goText(offer.usualGo)}</p>}
+      {offer.usualGo && <p className="tv-line">Promotion : {goText(offer.go)} au lieu de {goText(offer.usualGo)}{offer.openEnded && ' dans l\'appli Ora, date de fin non annoncée'}</p>}
       <button
         className="offer-toggle"
         aria-expanded={open}

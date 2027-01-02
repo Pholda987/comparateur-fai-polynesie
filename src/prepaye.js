@@ -12,6 +12,10 @@ const VODAFONE_ZONE = 'Internet à Tahiti, Moorea, Bora Bora, Raiatea et Huahine
 const ORA_ZONE = 'Fonctionne à Tahiti et Moorea';
 const VINI_CARDS = 'Validité cumulable jusqu\'à 90 jours';
 
+// « x2 Données » relevé dans l'appli Ora le 02/01/2027, sans date de fin annoncée.
+// openEnded : aucune date n'est affichée ; until n'est ici qu'une sécurité, à prolonger si la promo dure encore.
+const X2_ORA = (go) => ({ go, until: '2027-01-31', openEnded: true });
+
 export const prepaid = [
   // CARTES SIM
   { kind: 'carte', operator: 'vini', name: 'Vinicard', price: 990, go: 5, calls: '30 min', days: 30, features: ['SMS illimités', '4G', 'Disponible en eSIM', 'Carte active 3 mois après la fin du crédit'] },
@@ -30,10 +34,10 @@ export const prepaid = [
   { kind: 'recharge', operator: 'vini', name: 'Recharge Vini 2 000 F', price: 2000, go: 12, calls: '140 min', days: 21, features: ['SMS illimités', 'Ou 16 Go en 100 % internet, sans appels', VINI_CARDS] },
   { kind: 'recharge', operator: 'vini', name: 'Recharge Vini 3 000 F', price: 3000, go: 15, calls: 'Illimités', days: 30, features: ['SMS illimités', 'Ou 25 Go en 100 % internet, sans appels', '1 000 F de crédit en plus pour l\'international', VINI_CARDS] },
   { kind: 'recharge', operator: 'vini', name: 'Recharge Vini 5 000 F', price: 5000, go: 30, calls: 'Illimités', days: 30, features: ['SMS illimités', 'Ou 40 Go en 100 % internet, sans appels', '1 500 F de crédit en plus pour l\'international', VINI_CARDS] },
-  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 500 F', price: 500, go: 5, calls: '30 min', days: 14, features: [SMS, 'Numéro valable 6 mois'] },
-  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 1 000 F', price: 1000, go: 10, calls: '60 min', days: 21, features: [SMS, 'Numéro valable 6 mois'] },
-  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 2 000 F', price: 2000, go: 20, calls: 'Illimités', days: 21, promo: { go: 40, until: '2026-12-31' }, features: [SMS, '650 F de crédit en plus', 'Numéro valable 6 mois'] },
-  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 3 000 F', price: 3000, go: 30, calls: 'Illimités', days: 30, promo: { go: 120, until: '2026-12-31' }, features: [SMS, '1 000 F de crédit en plus', 'Numéro valable 6 mois'] },
+  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 500 F', price: 500, go: 5, calls: '30 min', days: 14, promo: X2_ORA(10), features: [SMS, 'Numéro valable 6 mois'] },
+  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 1 000 F', price: 1000, go: 10, calls: '60 min', days: 21, promo: X2_ORA(20), features: [SMS, 'Numéro valable 6 mois'] },
+  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 2 000 F', price: 2000, go: 20, calls: 'Illimités', days: 21, promo: X2_ORA(40), features: [SMS, '650 F de crédit en plus', 'Numéro valable 6 mois'] },
+  { kind: 'recharge', operator: 'ora', name: 'Recharge Ora 3 000 F', price: 3000, go: 30, calls: 'Illimités', days: 30, promo: X2_ORA(60), features: [SMS, '1 000 F de crédit en plus', 'Numéro valable 6 mois'] },
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 10 Go', netOnly: true, price: 1000, go: 10, days: null, features: ['Achat dans l\'espace client Ora'] },
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 20 Go', netOnly: true, price: 2000, go: 20, days: null, features: ['Achat dans l\'espace client Ora'] },
   { kind: 'recharge', operator: 'ora', name: 'Recharge internet Ora 50 Go', netOnly: true, price: 5000, go: 50, days: null, features: ['Achat dans l\'espace client Ora'] },
@@ -65,4 +69,4 @@ export const tahitiDay = (now = Date.now()) => new Date(now - 10 * 3600 * 1000).
 export const prepaidOn = (day) =>
   prepaid
     .filter((o) => (!o.from || day >= o.from) && (!o.until || day <= o.until))
-    .map((o) => (o.promo && day <= o.promo.until ? { ...o, go: o.promo.go, usualGo: o.go, until: o.promo.until } : o));
+    .map((o) => (o.promo && day <= o.promo.until ? { ...o, go: o.promo.go, usualGo: o.go, until: o.promo.until, openEnded: o.promo.openEnded } : o));

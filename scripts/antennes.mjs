@@ -11,6 +11,11 @@ const OPERATORS = { ONATI: 'vini', 'PMT-VODAFONE': 'vodafone', 'VITI SAS': 'ora'
 const ORDER = ['vini', 'ora', 'vodafone'];
 // Les projets approuvés mais pas encore construits sont écartés
 const ACTIVE = new Set(['En service', 'Techniquement opérationnel']);
+// Sauf ceux-ci, que l'opérateur a annoncés comme ouverts alors que l'ANFR en est encore au projet (support ANFR|système).
+// Dès que l'ANFR les déclare actifs, son statut et sa date remplacent celui d'ici.
+const ANNONCES = {
+  '2112575|5G NR 3500': 'Annoncé par Vini (projet approuvé à l\'ANFR)', // Papearii PK53, signalé par Adolphe le 02/01/2027
+};
 // Codes INSEE 98711 à 98758, dans l'ordre
 const COMMUNES = ('Anaa,Arue,Arutua,Bora-Bora,Faaa,Fakarava,Fangatau,Fatu-Hiva,Gambier,Hao,Hikueru,Hitiaa O Te Ra,' +
   'Hiva-Oa,Huahine,Mahina,Makemo,Manihi,Maupiti,Moorea-Maiao,Napuka,Nuku-Hiva,Nukutavake,Paea,Papara,Papeete,Pirae,' +
@@ -119,7 +124,8 @@ async function* observatoire() {
 let date = '';
 const sites = new Map();
 for await (const row of observatoire()) {
-  if (!/^987\d\d$/.test(row.code_insee) || !ACTIVE.has(row.statut)) continue;
+  const annonce = row.statut === 'Projet approuvé' && ANNONCES[`${row.sup_id}|${row.emr_lb_systeme}`];
+  if (!/^987\d\d$/.test(row.code_insee) || !(annonce || ACTIVE.has(row.statut))) continue;
   const op = OPERATORS[row.adm_lb_nom];
   if (!op) throw new Error(`Opérateur inconnu : ${row.adm_lb_nom}`);
   const [lat, lon] = row.coordonnees.split(',').map((v) => Number(Number(v).toFixed(5)));
@@ -151,7 +157,7 @@ for await (const row of observatoire()) {
     // L'ANFR répète parfois une direction
     azimuts: [...new Set(row.list_azimut.split('|').filter((a) => /^\d+$/.test(a)).map(Number))],
     date: row.emr_dt,
-    statut: row.statut,
+    statut: annonce || row.statut,
   });
   if (row.date_maj > date) date = row.date_maj;
 }

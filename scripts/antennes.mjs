@@ -1,9 +1,9 @@
-// Régénère public/antennes.json à partir de l'export CSV de l'Observatoire ANFR.
-// Accepte l'export complet (virgules) ou une sélection Polynésie (points-virgules), à télécharger sur https://data.anfr.fr
+// Régénère public/antennes.json à partir d'un export CSV ou JSON de l'Observatoire ANFR.
+// Accepte l'export complet (virgules), une sélection Polynésie (points-virgules) ou le JSON, à télécharger sur https://data.anfr.fr
 // Les fréquences exactes viennent du jeu « installations radioélectriques de plus de 5 watts » (data.gouv.fr) :
 // décompresser « export-etalab-data.zip » et « export-etalab-ref.zip » dans un même dossier.
-// Usage : node scripts/antennes.mjs chemin/vers/observatoire.csv dossier/etalab
-import { createReadStream, writeFileSync } from 'node:fs';
+// Usage : node scripts/antennes.mjs chemin/vers/observatoire.csv|json dossier/etalab
+import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { corriger } from './noms.mjs';
 
@@ -26,7 +26,7 @@ const parse = (line) =>
   [...line.matchAll(FIELDS[sep])].map((m) => (m[1] ?? m[2] ?? '').replace(/""/g, '"'));
 
 const [, , file, etalab] = process.argv;
-if (!file || !etalab) throw new Error('Indiquez le CSV ANFR et le dossier des tables etalab');
+if (!file || !etalab) throw new Error('Indiquez le fichier ANFR et le dossier des tables etalab');
 
 const lines = (path) => createInterface({ input: createReadStream(path, 'utf8'), crlfDelay: Infinity });
 // Lit une table etalab, en ne gardant que les lignes utiles
@@ -94,18 +94,31 @@ const PRIVATE = /(^|\s)(m\.|(mr|mme|mlle|monsieur|madame|prop)(?=[\s.]))|propri[
 const address = (row) =>
   [...new Set([row.adr_lb_lieu, row.adr_lb_add1, row.adr_lb_add2, row.adr_lb_add3].map(corriger))].filter((v) => v && !PRIVATE.test(v));
 
-let header;
+// Lignes de l'export, sous la forme du CSV : que du texte, coordonnées « lat,lon »
+async function* observatoire() {
+  if (/\.json$/i.test(file)) {
+    for (const { fields } of JSON.parse(readFileSync(file, 'utf8'))) {
+      const row = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v ?? '')]));
+      // Le JSON donne les coordonnées dans l'ordre [lon, lat]
+      yield { ...row, coordonnees: [...fields.coordonnees].reverse().join(',') };
+    }
+    return;
+  }
+  let header;
+  for await (const line of lines(file)) {
+    if (!header) {
+      if (line.includes(';')) sep = ';';
+      header = parse(line.replace(/^\uFEFF/, ''));
+    } else if (line.includes(`${sep}987`)) {
+      const values = parse(line);
+      yield Object.fromEntries(header.map((h, i) => [h, values[i]]));
+    }
+  }
+}
+
 let date = '';
 const sites = new Map();
-for await (const line of lines(file)) {
-  if (!header) {
-    if (line.includes(';')) sep = ';';
-    header = parse(line.replace(/^\uFEFF/, ''));
-    continue;
-  }
-  if (!line.includes(`${sep}987`)) continue;
-  const values = parse(line);
-  const row = Object.fromEntries(header.map((h, i) => [h, values[i]]));
+for await (const row of observatoire()) {
   if (!/^987\d\d$/.test(row.code_insee) || !ACTIVE.has(row.statut)) continue;
   const op = OPERATORS[row.adm_lb_nom];
   if (!op) throw new Error(`Opérateur inconnu : ${row.adm_lb_nom}`);
@@ -123,7 +136,7 @@ for await (const line of lines(file)) {
   const supports = (ops[op] ||= {});
   const support = (supports[row.sup_id] ||= {
     station: row.sta_nm_anfr,
-    hauteur: Number(row.sup_nm_haut) || null,
+    hauteur: Number(row.sup_nm_haut.replace(',', '.')) || null,
     nature: natures[row.nat_id] || '',
     proprietaire: owners[Number(row.tpo_id)] || '',
     adresse: address(row).join(', '),
@@ -135,7 +148,8 @@ for await (const line of lines(file)) {
     systeme: row.emr_lb_systeme,
     emission,
     reception,
-    azimuts: row.list_azimut.split('|').filter((a) => /^\d+$/.test(a)).map(Number),
+    // L'ANFR répète parfois une direction
+    azimuts: [...new Set(row.list_azimut.split('|').filter((a) => /^\d+$/.test(a)).map(Number))],
     date: row.emr_dt,
     statut: row.statut,
   });

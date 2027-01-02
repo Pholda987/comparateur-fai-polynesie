@@ -161,7 +161,7 @@ const OfferCard = ({ offer, tab, reva, best }) => {
           {hasTV && <span className="tag">CANAL+</span>}
           {offer.student && <span className="tag">Étudiants</span>}
           {isPro && <span className="tag">Prix HT</span>}
-          {promo && <span className="tag tag-best">Promo jusqu&apos;au {dayText(promo.until)}</span>}
+          {promo && <span className="tag tag-promo">Promo jusqu&apos;au {dayText(promo.until)}</span>}
         </div>
       </header>
 
@@ -263,7 +263,7 @@ const PrepaidCard = ({ offer }) => {
         </span>
         <div className="tags">
           {offer.netOnly && <span className="tag">Internet seul</span>}
-          {offer.until && <span className="tag tag-best">{offer.openEnded ? 'x2 Données' : `Jusqu'au ${dayText(offer.until)}`}</span>}
+          {offer.until && <span className="tag tag-promo">{offer.openEnded ? 'x2 Données' : `Jusqu'au ${dayText(offer.until)}`}</span>}
         </div>
       </header>
 

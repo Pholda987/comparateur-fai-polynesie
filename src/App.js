@@ -251,6 +251,8 @@ const PrepaidCard = ({ offer }) => {
   const [open, setOpen] = useState(false);
   const op = operators[offer.operator];
   const price = money(offer.price);
+  // Promotion « x2 Données » : le volume habituel est barré à côté du nouveau
+  const internet = offer.openEnded ? <><strong>{goText(offer.go)}</strong> <s className="usual-go">{goText(offer.usualGo)}</s></> : goText(offer.go);
 
   return (
     <article className={`offer${open ? ' open' : ''}`} style={{ '--op': op.color }}>
@@ -261,7 +263,7 @@ const PrepaidCard = ({ offer }) => {
         </span>
         <div className="tags">
           {offer.netOnly && <span className="tag">Internet seul</span>}
-          {offer.until && <span className="tag tag-best">{offer.openEnded ? 'Promo en cours' : `Jusqu'au ${dayText(offer.until)}`}</span>}
+          {offer.until && <span className="tag tag-best">{offer.openEnded ? 'x2 Données' : `Jusqu'au ${dayText(offer.until)}`}</span>}
         </div>
       </header>
 
@@ -274,9 +276,10 @@ const PrepaidCard = ({ offer }) => {
       </div>
 
       <p className="offer-line">
-        {[goText(offer.go), offer.calls && callsText(offer.calls), offer.days && `${offer.days} jours`].filter(Boolean).join(', ')}
+        {internet}
+        {[offer.calls && callsText(offer.calls), offer.days && `${offer.days} jours`].filter(Boolean).map((t) => `, ${t}`).join('')}
       </p>
-      {offer.usualGo && <p className="tv-line">Promotion : {goText(offer.go)} au lieu de {goText(offer.usualGo)}{offer.openEnded && ' dans l\'appli Ora, date de fin non annoncée'}</p>}
+      {offer.usualGo && !offer.openEnded && <p className="tv-line">Promotion : {goText(offer.go)} au lieu de {goText(offer.usualGo)}</p>}
       <button
         className="offer-toggle"
         aria-expanded={open}
@@ -289,12 +292,13 @@ const PrepaidCard = ({ offer }) => {
 
       <div className="offer-more">
         <dl className="specs">
-          <div><dt>Internet</dt><dd>{goText(offer.go)}</dd></div>
+          <div><dt>Internet</dt><dd>{internet}</dd></div>
           {offer.calls && <div><dt>Appels</dt><dd>{offer.calls}</dd></div>}
           <div><dt>Crédit valable</dt><dd className={offer.days ? '' : 'unknown'}>{offer.days ? `${offer.days} jours` : 'Non précisé'}</dd></div>
           <div><dt>Prix par Go</dt><dd>{money(offer.price / offer.go)}</dd></div>
         </dl>
         <ul className="features">
+          {offer.openEnded && <li>Promotion de l&apos;appli {op.name}, date de fin non annoncée</li>}
           {offer.features.map((f) => <li key={f}>{text(f)}</li>)}
         </ul>
       </div>
